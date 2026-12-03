@@ -37,6 +37,10 @@ QUARANTINE = {
     "tests/api/test_final_pipeline_integration.py::test_repaired_evidence_reaches_prompt_persistence_audio_and_cache":
         ("pipeline: canonical evidence has 3 regions where the test expects 4; possible regression in "
          "evidence assembly or an outdated fixture; needs review by the pipeline owner"),
+    "tests/api/test_pipeline_overlap.py::OverlapTests::test_measured_overlap_shortens_the_run":
+        ("pipeline: timing assertion; measured stage overlap is 0.0 when the machine is loaded "
+         "(fails about 3 of 5 runs even on the pre-refactor commit). Other overlap and lease "
+         "tests are intentionally not quarantined"),
     "tests/api/test_tts_streaming.py::test_short_reply_stream_and_cached_file_do_not_repeat_inference":
         _VOICE_STREAM_REMOVED,
     "tests/test_speech_priority.py::test_voice_binds_priority_in_generation_thread":
