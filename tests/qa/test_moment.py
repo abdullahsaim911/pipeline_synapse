@@ -15,7 +15,6 @@ from qa.moment import (
     assess_snapshot,
     clean_visual_snapshot,
     is_transcript_echo,
-    load_moment,
     strip_explanation_scaffolding,
 )
 
@@ -25,6 +24,7 @@ try:
     from sqlalchemy.pool import StaticPool
     from api.database import Base
     from api import models
+    from api.ask_context import load_moment
     HAVE_SQLALCHEMY = True
 except ImportError:  # pragma: no cover
     HAVE_SQLALCHEMY = False

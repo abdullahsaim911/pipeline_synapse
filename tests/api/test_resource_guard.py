@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from api import resource_guard
+from common import resource_guard
 
 
 def test_admission_allows_configured_headroom(monkeypatch):

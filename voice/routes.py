@@ -14,13 +14,14 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from api.security import enforce_allowed_origin
 from voice.piper_speaker import PiperSpeaker
 from voice.process_runtime import ProcessInterpreter, ProcessRecognizer, VoiceProcessRuntime
 from voice.schemas import InterpretRequest, InterpretResponse, TranscribeResponse
 from voice.stt import MAX_BYTES, AudioError
 
-router = APIRouter(prefix="/voice", tags=["voice"], dependencies=[Depends(enforce_allowed_origin)])
+# The browser-origin check is applied where the app mounts this router
+# (api/main.py), so the voice package does not depend on the API package.
+router = APIRouter(prefix="/voice", tags=["voice"])
 
 _runtime: Optional[VoiceProcessRuntime] = None
 _recognizer: Optional[ProcessRecognizer] = None

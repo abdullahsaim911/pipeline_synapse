@@ -88,8 +88,9 @@ from llm_interface.providers import (
     LLMProviderError,
 )
 from api.security import enforce_allowed_origin
-from api.resource_guard import LocalResourcesUnavailableError, require_processing_headroom
-from qa.moment import InterventionNotFoundError, load_moment
+from common.resource_guard import LocalResourcesUnavailableError, require_processing_headroom
+from api.ask_context import load_moment
+from qa.moment import InterventionNotFoundError
 from qa.faithfulness import build_gate_from_env
 from youtube_runtime import extract_youtube_video_id
 from qa.hybrid import build_selector_from_env

@@ -1450,7 +1450,7 @@ class PipelineOrchestrator:
             # Modal inference is the longest remote stage; overlap the local
             # CPU-only Mistral load with it instead of delaying synthesis.
             try:
-                from api.resource_guard import require_processing_headroom
+                from common.resource_guard import require_processing_headroom
 
                 require_processing_headroom()
                 get_ollama_service().begin_warmup()

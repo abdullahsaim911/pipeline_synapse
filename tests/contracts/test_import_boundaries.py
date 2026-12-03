@@ -20,10 +20,6 @@ EXCLUDED_TOP_LEVEL = {"api", "tests", "migrations", "scripts"}
 EXCLUDED_PARTS = {"tests", "__pycache__"}
 
 KNOWN_VIOLATIONS = {
-    ("orchestrator/orchestrator.py", "api.resource_guard"): "Phase 2: move resource_guard below the API",
-    ("tts_engine/lifecycle.py", "api.resource_guard"): "Phase 2: move resource_guard below the API",
-    ("voice/routes.py", "api.security"): "Phase 2: apply the origin check where the router is included",
-    ("qa/moment.py", "api.models"): "Phase 2: pass data access in from the API layer",
     ("qa/transcript.py", "api.models"): "frozen Ask file: documented exception unless the freeze is lifted",
 }
 

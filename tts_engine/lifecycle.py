@@ -6,7 +6,7 @@ import threading
 
 import psutil
 
-from api.resource_guard import LocalResourcesUnavailableError, require_processing_headroom
+from common.resource_guard import LocalResourcesUnavailableError, require_processing_headroom
 from .tts_engine import get_shared_tts_engine
 
 logger = logging.getLogger(__name__)

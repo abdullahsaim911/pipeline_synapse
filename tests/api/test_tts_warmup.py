@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from api.resource_guard import LocalResourcesUnavailableError
+from common.resource_guard import LocalResourcesUnavailableError
 from tts_engine import lifecycle
 from tts_engine.tts_engine import TTSEngine, _SpeechPriorityGate
 

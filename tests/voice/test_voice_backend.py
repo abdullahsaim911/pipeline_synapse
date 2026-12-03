@@ -8,13 +8,14 @@ import wave
 
 import numpy as np
 import pytest
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+from api.security import enforce_allowed_origin  # noqa: E402
 from voice import routes  # noqa: E402
 from voice.catalog import ActionCatalog  # noqa: E402
 from voice.interpret import Interpreter, extract_args  # noqa: E402
@@ -344,7 +345,8 @@ def test_argument_values(action, text, expected):
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(routes, "SPEECH_CACHE_DIR", str(tmp_path / "voice-cache"))
     app = FastAPI()
-    app.include_router(routes.router)
+    # Mounted the way api/main.py mounts it, including the browser-origin check.
+    app.include_router(routes.router, dependencies=[Depends(enforce_allowed_origin)])
     rec = Recognizer(loader=lambda: FakeModel([seg("open my bookmarks")]))
     interp = Interpreter(CATALOG, embedder=FakeEmbedder({"open my bookmarks": "navigate_bookmarks"}))
     spoken = []

@@ -8,7 +8,7 @@ and explanation generation.
 import sys
 import time
 
-from fastapi import FastAPI, Response, status
+from fastapi import Depends, FastAPI, Response, status
 from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 
@@ -21,7 +21,7 @@ from api.migrations import require_current_schema
 from api.model_warmup import ModalWarmup
 from api.on_demand import OnDemandExplanations
 from api.processing_jobs import ProcessingJobManager
-from api.resource_guard import require_processing_headroom
+from common.resource_guard import require_processing_headroom
 from api.routers import (
     explanation_requests_router,
     learning_history_router,
@@ -29,7 +29,7 @@ from api.routers import (
     quiz_router,
     video_router,
 )
-from api.security import configure_cors
+from api.security import configure_cors, enforce_allowed_origin
 from stage_tracing import trace_stage
 from voice.lifecycle import VoiceWarmup
 from voice.routes import router as voice_router, shutdown_voice_runtime
@@ -142,7 +142,8 @@ app.include_router(learning_history_router)
 app.include_router(personal_storage_router)
 app.include_router(explanation_requests_router)
 app.include_router(auth_router)
-app.include_router(voice_router)
+# The voice router is web-layer-agnostic; it gets the origin check here.
+app.include_router(voice_router, dependencies=[Depends(enforce_allowed_origin)])
 
 
 # Health check endpoint

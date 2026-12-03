@@ -45,7 +45,6 @@ from .transcript import (
     PROJECT_ROOT,
     TranscriptSegment,
     clean_text,
-    is_valid_video_id,
     video_folder,
 )
 
@@ -254,36 +253,23 @@ def _ordered_explanations(explanations: Sequence[Any]) -> List[Any]:
     return sorted(usable, key=rank)
 
 
-def load_moment(
-    db: Any,
+def build_moment(
+    intervention: Any,
+    explanations: Sequence[Any],
     video_id: str,
-    intervention_id: str,
     segments: Sequence[TranscriptSegment],
     data_dir: str = DEFAULT_DATA_DIR,
 ) -> MomentContext:
     """
-    Load and sanitize context for one intervention.
+    Sanitize context for one intervention the caller has already loaded.
 
-    Raises:
-        InterventionNotFoundError: unknown ID, or it belongs to another video.
+    ``intervention`` needs id, timestamp, content_type and transcript_context;
+    each explanation needs text_explanation, output_mode, vlm_snapshot_path and
+    vlm_snapshot. Database access lives in the API layer (``api.ask_context``),
+    which also validates the video and intervention IDs.
     """
-    from api.models import Explanation, Intervention  # lazy: needs SQLAlchemy
-
-    if not is_valid_video_id(video_id):
-        raise InterventionNotFoundError(intervention_id)
-
-    intervention = (
-        db.query(Intervention)
-        .filter(Intervention.id == intervention_id, Intervention.video_id == video_id)
-        .first()
-    )
-    if intervention is None:
-        raise InterventionNotFoundError(intervention_id)
-
     caption = clean_text(intervention.transcript_context)
-    explanations = _ordered_explanations(
-        db.query(Explanation).filter(Explanation.intervention_id == intervention.id).all()
-    )
+    explanations = _ordered_explanations(explanations)
 
     status, visual = SNAPSHOT_MISSING, None
     if explanations:

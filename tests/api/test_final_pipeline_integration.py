@@ -96,7 +96,7 @@ def pipeline(tmp_path, monkeypatch):
                         staticmethod(lambda provider: (FakeSnapshotEngine(), real_engine.model_name)))
     monkeypatch.setattr("orchestrator.orchestrator.get_ollama_service",
                         lambda: SimpleNamespace(begin_warmup=lambda: None, warm_model=lambda: None))
-    monkeypatch.setattr("api.resource_guard.require_processing_headroom", lambda: None)
+    monkeypatch.setattr("common.resource_guard.require_processing_headroom", lambda: None)
     monkeypatch.setattr("llm_interface.OllamaClient.generate", generate)
     monkeypatch.setattr("llm_interface.OllamaClient.prompt_input_tokens", lambda self, prompt: len(prompt.encode()) // 3 + 64)
     monkeypatch.setitem(sys.modules, "tts_engine", SimpleNamespace(
