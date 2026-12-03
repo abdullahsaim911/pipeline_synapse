@@ -1,0 +1,1066 @@
+{
+  "environment": {
+    "fastapi": "0.143.0",
+    "pydantic": "2.12.5"
+  },
+  "value": [
+    {
+      "dependencies": [],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "root",
+      "path": "/",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "login",
+      "path": "/auth/login",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "logout",
+      "path": "/auth/logout",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": 204
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "session",
+      "path": "/auth/session",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "signup",
+      "path": "/auth/signup",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": 201
+    },
+    {
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "name": "swagger_ui_html",
+      "path": "/docs"
+    },
+    {
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "name": "swagger_ui_redirect",
+      "path": "/docs/oauth2-redirect"
+    },
+    {
+      "dependencies": [],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "health_check",
+      "path": "/health",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "service"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "requests",
+      "path": "/me/explanation-requests",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "service"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "explain",
+      "path": "/me/explanation-requests",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": 202
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "service"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "progress",
+      "path": "/me/explanation-requests/{identity}",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "service"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "retry",
+      "path": "/me/explanation-requests/{identity}/retry",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_recent_explanations",
+      "path": "/me/explanations/recent",
+      "response_class": "JSONResponse",
+      "response_model": "list",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_recent_explanation",
+      "path": "/me/explanations/recent/{history_id}",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": 204
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "PUT"
+      ],
+      "name": "record_explanation_viewed",
+      "path": "/me/explanations/{explanation_id}/viewed",
+      "response_class": "JSONResponse",
+      "response_model": "RecentExplanationResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "service"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "open_session",
+      "path": "/me/lecture-sessions",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": 201
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "service"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "PUT"
+      ],
+      "name": "heartbeat",
+      "path": "/me/lecture-sessions/{identity}/heartbeat",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "service"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "release",
+      "path": "/me/lecture-sessions/{identity}/release",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_recent_lectures",
+      "path": "/me/lectures/recent",
+      "response_class": "JSONResponse",
+      "response_model": "list",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "PUT"
+      ],
+      "name": "record_lecture_opened",
+      "path": "/me/lectures/{video_id}/opened",
+      "response_class": "JSONResponse",
+      "response_model": "LectureActivityResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_recent_lecture",
+      "path": "/me/lectures/{video_id}/recent",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": 204
+    },
+    {
+      "dependencies": [
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_library",
+      "path": "/me/library",
+      "response_class": "JSONResponse",
+      "response_model": "list",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_library_item",
+      "path": "/me/library/{video_id}",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": 204
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "PUT"
+      ],
+      "name": "save_library_item",
+      "path": "/me/library/{video_id}",
+      "response_class": "JSONResponse",
+      "response_model": "LibraryItemResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_playback_progress",
+      "path": "/me/playback/{video_id}",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": 204
+    },
+    {
+      "dependencies": [
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "get_playback_progress",
+      "path": "/me/playback/{video_id}",
+      "response_class": "JSONResponse",
+      "response_model": "PlaybackProgressResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "PUT"
+      ],
+      "name": "update_playback_progress",
+      "path": "/me/playback/{video_id}",
+      "response_class": "JSONResponse",
+      "response_model": "PlaybackProgressResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_saved",
+      "path": "/me/saved-explanations",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "save",
+      "path": "/me/saved-explanations",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "get_saved",
+      "path": "/me/saved-explanations/{identity}",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "DELETE"
+      ],
+      "name": "unbookmark",
+      "path": "/me/saved-explanations/{identity}/bookmark",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": 204
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "PUT"
+      ],
+      "name": "bookmark",
+      "path": "/me/saved-explanations/{identity}/bookmark",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "PUT"
+      ],
+      "name": "viewed",
+      "path": "/me/saved-explanations/{identity}/viewed",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "asset",
+      "path": "/me/saved-explanations/{identity}/{asset}",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "saved_lecture",
+      "path": "/me/saved-lectures/{video_id}",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "library",
+      "path": "/me/saved-library",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "PUT"
+      ],
+      "name": "subscribe",
+      "path": "/me/saved-library/{video_id}",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "notes",
+      "path": "/me/voice-notes",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "upload",
+      "path": "/me/voice-notes",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_recording",
+      "path": "/me/voice-notes/{identity}",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": 204
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_current_user",
+        "get_db",
+        "local_transport"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "recording",
+      "path": "/me/voice-notes/{identity}/audio",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "name": "openapi",
+      "path": "/openapi.json"
+    },
+    {
+      "dependencies": [],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "readiness_check",
+      "path": "/ready",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "name": "redoc_html",
+      "path": "/redoc"
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_answer_gate",
+        "get_ask_service",
+        "get_data_dir",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "ask_question",
+      "path": "/video/ask",
+      "response_class": "JSONResponse",
+      "response_model": "AskResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "toggle_bookmark",
+      "path": "/video/intervention/bookmark/{intervention_id}",
+      "response_class": "JSONResponse",
+      "response_model": "BookmarkResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_data_dir",
+        "get_db",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "generate_explanation",
+      "path": "/video/intervention/explain",
+      "response_class": "JSONResponse",
+      "response_model": "GenerateExplanationResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "stream_explanation",
+      "path": "/video/intervention/explain/stream",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_data_dir",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "get_explanation_audio",
+      "path": "/video/intervention/{intervention_id}/audio",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "get_intervention_explanation",
+      "path": "/video/intervention/{intervention_id}/explanation",
+      "response_class": "JSONResponse",
+      "response_model": "GenerateExplanationResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_data_dir",
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "get_video_metadata",
+      "path": "/video/meta/{video_id}",
+      "response_class": "JSONResponse",
+      "response_model": "VideoMetaResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_db",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "process_video",
+      "path": "/video/process",
+      "response_class": "JSONResponse",
+      "response_model": "ProcessVideoResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_db",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_or_join_processing_job",
+      "path": "/video/processing-jobs",
+      "response_class": "JSONResponse",
+      "response_model": "ProcessingJobResponse",
+      "status_code": 202
+    },
+    {
+      "dependencies": [
+        "get_db",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "get_processing_job_status",
+      "path": "/video/processing-jobs/{job_id}",
+      "response_class": "JSONResponse",
+      "response_model": "ProcessingJobResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_db",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "cancel_processing_job",
+      "path": "/video/processing-jobs/{job_id}/cancel",
+      "response_class": "JSONResponse",
+      "response_model": "ProcessingJobResponse",
+      "status_code": 202
+    },
+    {
+      "dependencies": [
+        "get_db",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "resume_processing_job",
+      "path": "/video/processing-jobs/{job_id}/resume",
+      "response_class": "JSONResponse",
+      "response_model": "ProcessingJobResponse",
+      "status_code": 202
+    },
+    {
+      "dependencies": [
+        "get_db",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "retry_processing_job",
+      "path": "/video/processing-jobs/{job_id}/retry",
+      "response_class": "JSONResponse",
+      "response_model": "ProcessingJobResponse",
+      "status_code": 202
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_data_dir",
+        "get_db",
+        "get_quiz_service",
+        "require_quiz_enabled"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_quiz",
+      "path": "/video/quiz",
+      "response_class": "JSONResponse",
+      "response_model": "QuizResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_youtube_search_service"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "search_videos",
+      "path": "/video/search",
+      "response_class": "JSONResponse",
+      "response_model": "List",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_db",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "cancel_lecture_explanations",
+      "path": "/video/{video_id}/explanations/cancel",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_db",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "open_lecture_explanations",
+      "path": "/video/{video_id}/explanations/open",
+      "response_class": "JSONResponse",
+      "response_model": "ProcessingJobResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "get_explanation_preparation_status",
+      "path": "/video/{video_id}/explanations/status",
+      "response_class": "JSONResponse",
+      "response_model": "ExplanationPreparationStatusResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "get_db"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "get_interventions",
+      "path": "/video/{video_id}/interventions",
+      "response_class": "JSONResponse",
+      "response_model": "ProcessVideoResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "request_explanation_preparation",
+      "path": "/video/{video_id}/interventions/{intervention_id}/explanations/request",
+      "response_class": "JSONResponse",
+      "response_model": "ExplanationRetryResponse",
+      "status_code": 202
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_preparation_manager"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "retry_explanation_preparation",
+      "path": "/video/{video_id}/interventions/{intervention_id}/explanations/retry",
+      "response_class": "JSONResponse",
+      "response_model": "ExplanationRetryResponse",
+      "status_code": 202
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_interpreter"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "interpret",
+      "path": "/voice/interpret",
+      "response_class": "JSONResponse",
+      "response_model": "InterpretResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_tts"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "speak",
+      "path": "/voice/speak",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_recognizer"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "transcribe",
+      "path": "/voice/transcribe",
+      "response_class": "JSONResponse",
+      "response_model": "TranscribeResponse",
+      "status_code": null
+    },
+    {
+      "dependencies": [
+        "enforce_allowed_origin",
+        "get_interpreter",
+        "get_recognizer"
+      ],
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "warmup",
+      "path": "/voice/warmup",
+      "response_class": "JSONResponse",
+      "response_model": null,
+      "status_code": 204
+    }
+  ]
+}

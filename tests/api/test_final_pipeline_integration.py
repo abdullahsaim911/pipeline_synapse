@@ -34,6 +34,9 @@ def pipeline(tmp_path, monkeypatch):
     # This offline fixture mocks Ollama's generation/tokenizer boundary.
     # Do not inherit a developer's remote provider selection from .env.
     monkeypatch.setenv("SYNAPSE_EXPLANATION_PROVIDER", "ollama")
+    # These prompts exceed the 2048-token code default (4096 is also too small),
+    # so pin the window here rather than inherit it from a developer's .env.
+    monkeypatch.setenv("SYNAPSE_OLLAMA_NUM_CTX", "8192")
     data = tmp_path / "data"
     video_dir = data / VIDEO_ID
     video_dir.mkdir(parents=True)

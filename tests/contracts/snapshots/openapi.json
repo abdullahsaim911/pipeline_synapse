@@ -1,0 +1,4857 @@
+{
+  "environment": {
+    "fastapi": "0.143.0",
+    "pydantic": "2.12.5"
+  },
+  "value": {
+    "components": {
+      "schemas": {
+        "ActionCandidate": {
+          "properties": {
+            "action": {
+              "title": "Action",
+              "type": "string"
+            },
+            "args": {
+              "additionalProperties": true,
+              "title": "Args",
+              "type": "object"
+            },
+            "score": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "title": "Score",
+              "type": "number"
+            }
+          },
+          "required": [
+            "action",
+            "score"
+          ],
+          "title": "ActionCandidate",
+          "type": "object"
+        },
+        "AskRequest": {
+          "properties": {
+            "current_time_seconds": {
+              "anyOf": [
+                {
+                  "maximum": 172800.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Current Time Seconds"
+            },
+            "intervention_id": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9-]{1,64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Intervention Id"
+            },
+            "question": {
+              "maxLength": 500,
+              "minLength": 1,
+              "title": "Question",
+              "type": "string"
+            },
+            "video_id": {
+              "pattern": "^[A-Za-z0-9_-]{11}$",
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "video_id",
+            "question"
+          ],
+          "title": "AskRequest",
+          "type": "object"
+        },
+        "AskResponse": {
+          "properties": {
+            "answer_text": {
+              "minLength": 1,
+              "title": "Answer Text",
+              "type": "string"
+            },
+            "scope": {
+              "enum": [
+                "lecture",
+                "lecture_with_moment"
+              ],
+              "title": "Scope",
+              "type": "string"
+            },
+            "sources": {
+              "items": {
+                "$ref": "#/components/schemas/AskSource"
+              },
+              "title": "Sources",
+              "type": "array"
+            },
+            "status": {
+              "enum": [
+                "answered",
+                "not_in_lecture",
+                "insufficient_context"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "scope",
+            "answer_text",
+            "sources"
+          ],
+          "title": "AskResponse",
+          "type": "object"
+        },
+        "AskSource": {
+          "properties": {
+            "end_seconds": {
+              "minimum": 0.0,
+              "title": "End Seconds",
+              "type": "number"
+            },
+            "intervention_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Intervention Id"
+            },
+            "start_seconds": {
+              "minimum": 0.0,
+              "title": "Start Seconds",
+              "type": "number"
+            }
+          },
+          "required": [
+            "start_seconds",
+            "end_seconds"
+          ],
+          "title": "AskSource",
+          "type": "object"
+        },
+        "Body_transcribe_voice_transcribe_post": {
+          "properties": {
+            "file": {
+              "contentMediaType": "application/octet-stream",
+              "title": "File",
+              "type": "string"
+            },
+            "language": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          "required": [
+            "file"
+          ],
+          "title": "Body_transcribe_voice_transcribe_post",
+          "type": "object"
+        },
+        "Body_upload_me_voice_notes_post": {
+          "properties": {
+            "file": {
+              "contentMediaType": "application/octet-stream",
+              "title": "File",
+              "type": "string"
+            },
+            "metadata": {
+              "maxLength": 4096,
+              "title": "Metadata",
+              "type": "string"
+            }
+          },
+          "required": [
+            "metadata",
+            "file"
+          ],
+          "title": "Body_upload_me_voice_notes_post",
+          "type": "object"
+        },
+        "BookmarkRequest": {
+          "properties": {
+            "bookmarked": {
+              "title": "Bookmarked",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "bookmarked"
+          ],
+          "title": "BookmarkRequest",
+          "type": "object"
+        },
+        "BookmarkResponse": {
+          "properties": {
+            "intervention_id": {
+              "title": "Intervention Id",
+              "type": "string"
+            },
+            "is_bookmarked": {
+              "title": "Is Bookmarked",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "intervention_id",
+            "is_bookmarked"
+          ],
+          "title": "BookmarkResponse",
+          "type": "object"
+        },
+        "CategoryCounts": {
+          "properties": {
+            "biology": {
+              "default": 0,
+              "title": "Biology",
+              "type": "integer"
+            },
+            "chemistry": {
+              "default": 0,
+              "title": "Chemistry",
+              "type": "integer"
+            },
+            "circuit": {
+              "default": 0,
+              "title": "Circuit",
+              "type": "integer"
+            },
+            "code": {
+              "default": 0,
+              "title": "Code",
+              "type": "integer"
+            },
+            "diagram": {
+              "default": 0,
+              "title": "Diagram",
+              "type": "integer"
+            },
+            "equation": {
+              "default": 0,
+              "title": "Equation",
+              "type": "integer"
+            },
+            "graph": {
+              "default": 0,
+              "title": "Graph",
+              "type": "integer"
+            },
+            "handwritten_notes": {
+              "default": 0,
+              "title": "Handwritten Notes",
+              "type": "integer"
+            },
+            "physics": {
+              "default": 0,
+              "title": "Physics",
+              "type": "integer"
+            },
+            "slide": {
+              "default": 0,
+              "title": "Slide",
+              "type": "integer"
+            },
+            "table": {
+              "default": 0,
+              "title": "Table",
+              "type": "integer"
+            },
+            "text": {
+              "default": 0,
+              "title": "Text",
+              "type": "integer"
+            },
+            "unknown": {
+              "default": 0,
+              "title": "Unknown",
+              "type": "integer"
+            }
+          },
+          "title": "CategoryCounts",
+          "type": "object"
+        },
+        "ContextItem": {
+          "properties": {
+            "kind": {
+              "enum": [
+                "result",
+                "moment",
+                "bookmark",
+                "library_item",
+                "note",
+                "subject"
+              ],
+              "title": "Kind",
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 160,
+              "minLength": 1,
+              "title": "Label",
+              "type": "string"
+            },
+            "position": {
+              "maximum": 500.0,
+              "minimum": 1.0,
+              "title": "Position",
+              "type": "integer"
+            },
+            "ref": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Ref",
+              "type": "string"
+            }
+          },
+          "required": [
+            "ref",
+            "kind",
+            "label",
+            "position"
+          ],
+          "title": "ContextItem",
+          "type": "object"
+        },
+        "Credentials": {
+          "additionalProperties": false,
+          "properties": {
+            "password": {
+              "maxLength": 128,
+              "minLength": 8,
+              "title": "Password",
+              "type": "string"
+            },
+            "username": {
+              "maxLength": 64,
+              "minLength": 3,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+              "title": "Username",
+              "type": "string"
+            }
+          },
+          "required": [
+            "username",
+            "password"
+          ],
+          "title": "Credentials",
+          "type": "object"
+        },
+        "ExplainRequest": {
+          "additionalProperties": false,
+          "properties": {
+            "intervention_id": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9-]{1,64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Intervention Id"
+            },
+            "operation_id": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Operation Id",
+              "type": "string"
+            },
+            "output_mode": {
+              "default": "explanatory",
+              "enum": [
+                "brief",
+                "explanatory",
+                "detailed"
+              ],
+              "title": "Output Mode",
+              "type": "string"
+            },
+            "session_id": {
+              "maxLength": 36,
+              "minLength": 1,
+              "title": "Session Id",
+              "type": "string"
+            },
+            "timestamp_seconds": {
+              "maximum": 172800.0,
+              "minimum": 0.0,
+              "title": "Timestamp Seconds",
+              "type": "number"
+            },
+            "video_id": {
+              "pattern": "^[A-Za-z0-9_-]{11}$",
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "video_id",
+            "session_id",
+            "operation_id",
+            "timestamp_seconds"
+          ],
+          "title": "ExplainRequest",
+          "type": "object"
+        },
+        "ExplanationPreparationItem": {
+          "properties": {
+            "attempt_count": {
+              "default": 0,
+              "title": "Attempt Count",
+              "type": "integer"
+            },
+            "error_code": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error Code"
+            },
+            "intervention_id": {
+              "title": "Intervention Id",
+              "type": "string"
+            },
+            "requested": {
+              "default": true,
+              "title": "Requested",
+              "type": "boolean"
+            },
+            "retryable": {
+              "default": false,
+              "title": "Retryable",
+              "type": "boolean"
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "generating",
+                "cancelled",
+                "ready",
+                "failed"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "timestamp": {
+              "title": "Timestamp",
+              "type": "number"
+            }
+          },
+          "required": [
+            "intervention_id",
+            "timestamp",
+            "status"
+          ],
+          "title": "ExplanationPreparationItem",
+          "type": "object"
+        },
+        "ExplanationPreparationStatusResponse": {
+          "properties": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/ExplanationPreparationItem"
+              },
+              "title": "Items",
+              "type": "array"
+            },
+            "output_mode": {
+              "enum": [
+                "brief",
+                "explanatory",
+                "detailed"
+              ],
+              "title": "Output Mode",
+              "type": "string"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "video_id",
+            "output_mode",
+            "items"
+          ],
+          "title": "ExplanationPreparationStatusResponse",
+          "type": "object"
+        },
+        "ExplanationQuestion": {
+          "properties": {
+            "choices": {
+              "items": {
+                "enum": [
+                  "listen",
+                  "skip",
+                  "yes",
+                  "no",
+                  "brief",
+                  "standard",
+                  "detailed",
+                  "wait",
+                  "resume",
+                  "later",
+                  "replay",
+                  "retry",
+                  "next",
+                  "finish",
+                  "process"
+                ],
+                "type": "string"
+              },
+              "maxItems": 15,
+              "minItems": 1,
+              "title": "Choices",
+              "type": "array"
+            },
+            "id": {
+              "maxLength": 120,
+              "minLength": 1,
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "choices"
+          ],
+          "title": "ExplanationQuestion",
+          "type": "object"
+        },
+        "ExplanationRetryResponse": {
+          "properties": {
+            "attempt_count": {
+              "title": "Attempt Count",
+              "type": "integer"
+            },
+            "error_code": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error Code"
+            },
+            "intervention_id": {
+              "title": "Intervention Id",
+              "type": "string"
+            },
+            "output_mode": {
+              "enum": [
+                "brief",
+                "explanatory",
+                "detailed"
+              ],
+              "title": "Output Mode",
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "generating",
+                "cancelled",
+                "ready",
+                "failed"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "video_id",
+            "intervention_id",
+            "output_mode",
+            "status",
+            "attempt_count"
+          ],
+          "title": "ExplanationRetryResponse",
+          "type": "object"
+        },
+        "GenerateExplanationRequest": {
+          "properties": {
+            "intervention_id": {
+              "title": "Intervention Id",
+              "type": "string"
+            },
+            "output_mode": {
+              "default": "explanatory",
+              "enum": [
+                "brief",
+                "explanatory",
+                "detailed"
+              ],
+              "title": "Output Mode",
+              "type": "string"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "video_id",
+            "intervention_id"
+          ],
+          "title": "GenerateExplanationRequest",
+          "type": "object"
+        },
+        "GenerateExplanationResponse": {
+          "properties": {
+            "audio_file_path": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Audio File Path"
+            },
+            "audio_url": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Audio Url"
+            },
+            "explanation_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Explanation Id"
+            },
+            "intervention_id": {
+              "title": "Intervention Id",
+              "type": "string"
+            },
+            "output_mode": {
+              "title": "Output Mode",
+              "type": "string"
+            },
+            "text_explanation": {
+              "title": "Text Explanation",
+              "type": "string"
+            },
+            "text_file_path": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Text File Path"
+            },
+            "vlm_snapshot_path": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vlm Snapshot Path"
+            }
+          },
+          "required": [
+            "intervention_id",
+            "text_explanation",
+            "output_mode"
+          ],
+          "title": "GenerateExplanationResponse",
+          "type": "object"
+        },
+        "HTTPValidationError": {
+          "properties": {
+            "detail": {
+              "items": {
+                "$ref": "#/components/schemas/ValidationError"
+              },
+              "title": "Detail",
+              "type": "array"
+            }
+          },
+          "title": "HTTPValidationError",
+          "type": "object"
+        },
+        "InterpretRequest": {
+          "properties": {
+            "context": {
+              "$ref": "#/components/schemas/VoiceContext"
+            },
+            "language": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            },
+            "text": {
+              "maxLength": 300,
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "text",
+            "context"
+          ],
+          "title": "InterpretRequest",
+          "type": "object"
+        },
+        "InterpretResponse": {
+          "properties": {
+            "action": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            },
+            "args": {
+              "additionalProperties": true,
+              "title": "Args",
+              "type": "object"
+            },
+            "candidates": {
+              "items": {
+                "$ref": "#/components/schemas/ActionCandidate"
+              },
+              "maxItems": 3,
+              "title": "Candidates",
+              "type": "array"
+            },
+            "confidence": {
+              "default": 0.0,
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "title": "Confidence",
+              "type": "number"
+            },
+            "decision": {
+              "enum": [
+                "execute",
+                "confirm",
+                "clarify",
+                "ask_question",
+                "unsupported",
+                "no_speech"
+              ],
+              "title": "Decision",
+              "type": "string"
+            },
+            "language": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            },
+            "message_key": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Message Key",
+              "type": "string"
+            }
+          },
+          "required": [
+            "decision",
+            "message_key"
+          ],
+          "title": "InterpretResponse",
+          "type": "object"
+        },
+        "InterventionResponse": {
+          "properties": {
+            "canonical_categories": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Canonical Categories",
+              "type": "array"
+            },
+            "category_mapping_notes": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Category Mapping Notes",
+              "type": "array"
+            },
+            "classification_confidence": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Classification Confidence"
+            },
+            "clip_confidence": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Clip Confidence"
+            },
+            "complexity_score": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Complexity Score"
+            },
+            "confidence": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Confidence"
+            },
+            "confidence_semantics": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Confidence Semantics"
+            },
+            "content_type": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Content Type"
+            },
+            "created_at": {
+              "format": "date-time",
+              "title": "Created At",
+              "type": "string"
+            },
+            "frame_path": {
+              "title": "Frame Path",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "is_bookmarked": {
+              "default": false,
+              "title": "Is Bookmarked",
+              "type": "boolean"
+            },
+            "timestamp": {
+              "title": "Timestamp",
+              "type": "number"
+            },
+            "timestamp_formatted": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Timestamp Formatted"
+            },
+            "transcript_context": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Transcript Context"
+            },
+            "trigger_reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Trigger Reason"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "timestamp",
+            "frame_path",
+            "id",
+            "video_id",
+            "created_at"
+          ],
+          "title": "InterventionResponse",
+          "type": "object"
+        },
+        "LectureActivityResponse": {
+          "properties": {
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Seconds"
+            },
+            "first_opened_at": {
+              "format": "date-time",
+              "title": "First Opened At",
+              "type": "string"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "last_intervention_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last Intervention Id"
+            },
+            "last_opened_at": {
+              "format": "date-time",
+              "title": "Last Opened At",
+              "type": "string"
+            },
+            "open_count": {
+              "title": "Open Count",
+              "type": "integer"
+            },
+            "processed_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Processed At"
+            },
+            "thumbnail_url": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thumbnail Url"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            },
+            "youtube_url": {
+              "title": "Youtube Url",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "video_id",
+            "title",
+            "youtube_url",
+            "first_opened_at",
+            "last_opened_at",
+            "open_count"
+          ],
+          "title": "LectureActivityResponse",
+          "type": "object"
+        },
+        "LectureOpenedRequest": {
+          "additionalProperties": false,
+          "properties": {
+            "last_intervention_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last Intervention Id"
+            }
+          },
+          "title": "LectureOpenedRequest",
+          "type": "object"
+        },
+        "LibraryItemResponse": {
+          "properties": {
+            "added_at": {
+              "format": "date-time",
+              "title": "Added At",
+              "type": "string"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Seconds"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "last_accessed_at": {
+              "format": "date-time",
+              "title": "Last Accessed At",
+              "type": "string"
+            },
+            "preferred_mode": {
+              "enum": [
+                "brief",
+                "explanatory",
+                "detailed"
+              ],
+              "title": "Preferred Mode",
+              "type": "string"
+            },
+            "thumbnail_url": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thumbnail Url"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            },
+            "youtube_url": {
+              "title": "Youtube Url",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "video_id",
+            "title",
+            "youtube_url",
+            "added_at",
+            "last_accessed_at",
+            "preferred_mode"
+          ],
+          "title": "LibraryItemResponse",
+          "type": "object"
+        },
+        "LibraryUpsertRequest": {
+          "additionalProperties": false,
+          "properties": {
+            "preferred_mode": {
+              "default": "explanatory",
+              "enum": [
+                "brief",
+                "explanatory",
+                "detailed"
+              ],
+              "title": "Preferred Mode",
+              "type": "string"
+            }
+          },
+          "title": "LibraryUpsertRequest",
+          "type": "object"
+        },
+        "OpenSession": {
+          "additionalProperties": false,
+          "properties": {
+            "video_id": {
+              "pattern": "^[A-Za-z0-9_-]{11}$",
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "video_id"
+          ],
+          "title": "OpenSession",
+          "type": "object"
+        },
+        "PlaybackProgressResponse": {
+          "properties": {
+            "completed": {
+              "title": "Completed",
+              "type": "boolean"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Seconds"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "last_intervention_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last Intervention Id"
+            },
+            "position_seconds": {
+              "title": "Position Seconds",
+              "type": "number"
+            },
+            "updated_at": {
+              "format": "date-time",
+              "title": "Updated At",
+              "type": "string"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "video_id",
+            "position_seconds",
+            "completed",
+            "updated_at"
+          ],
+          "title": "PlaybackProgressResponse",
+          "type": "object"
+        },
+        "PlaybackProgressUpsertRequest": {
+          "additionalProperties": false,
+          "properties": {
+            "completed": {
+              "default": false,
+              "title": "Completed",
+              "type": "boolean"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Seconds"
+            },
+            "last_intervention_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last Intervention Id"
+            },
+            "observed_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Observed At"
+            },
+            "position_seconds": {
+              "minimum": 0.0,
+              "title": "Position Seconds",
+              "type": "number"
+            }
+          },
+          "required": [
+            "position_seconds"
+          ],
+          "title": "PlaybackProgressUpsertRequest",
+          "type": "object"
+        },
+        "ProcessVideoRequest": {
+          "properties": {
+            "output_mode": {
+              "default": "explanatory",
+              "enum": [
+                "brief",
+                "explanatory",
+                "detailed"
+              ],
+              "title": "Output Mode",
+              "type": "string"
+            },
+            "youtube_url": {
+              "title": "Youtube Url",
+              "type": "string"
+            }
+          },
+          "required": [
+            "youtube_url"
+          ],
+          "title": "ProcessVideoRequest",
+          "type": "object"
+        },
+        "ProcessVideoResponse": {
+          "properties": {
+            "category_counts": {
+              "$ref": "#/components/schemas/CategoryCounts"
+            },
+            "duration_formatted": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Formatted"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Seconds"
+            },
+            "interventions": {
+              "items": {
+                "$ref": "#/components/schemas/InterventionResponse"
+              },
+              "title": "Interventions",
+              "type": "array"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Title"
+            },
+            "total_interventions": {
+              "title": "Total Interventions",
+              "type": "integer"
+            },
+            "total_keyframes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Total Keyframes"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "video_id",
+            "total_interventions",
+            "interventions",
+            "category_counts"
+          ],
+          "title": "ProcessVideoResponse",
+          "type": "object"
+        },
+        "ProcessingJobResponse": {
+          "properties": {
+            "attempt_count": {
+              "title": "Attempt Count",
+              "type": "integer"
+            },
+            "cancel_requested_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cancel Requested At"
+            },
+            "cancelled_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cancelled At"
+            },
+            "completed_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Completed At"
+            },
+            "created_at": {
+              "format": "date-time",
+              "title": "Created At",
+              "type": "string"
+            },
+            "error_code": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error Code"
+            },
+            "error_message": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error Message"
+            },
+            "job_id": {
+              "title": "Job Id",
+              "type": "string"
+            },
+            "joined_existing": {
+              "default": false,
+              "title": "Joined Existing",
+              "type": "boolean"
+            },
+            "requested_modes": {
+              "items": {
+                "enum": [
+                  "brief",
+                  "explanatory",
+                  "detailed"
+                ],
+                "type": "string"
+              },
+              "title": "Requested Modes",
+              "type": "array"
+            },
+            "reused_cache": {
+              "default": false,
+              "title": "Reused Cache",
+              "type": "boolean"
+            },
+            "stage": {
+              "enum": [
+                "queued",
+                "processing",
+                "persisting",
+                "preparing_explanations",
+                "cancelling",
+                "cancelled",
+                "complete",
+                "failed"
+              ],
+              "title": "Stage",
+              "type": "string"
+            },
+            "started_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Started At"
+            },
+            "status": {
+              "enum": [
+                "queued",
+                "running",
+                "cancelling",
+                "cancelled",
+                "succeeded",
+                "failed"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "updated_at": {
+              "format": "date-time",
+              "title": "Updated At",
+              "type": "string"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "job_id",
+            "video_id",
+            "status",
+            "stage",
+            "attempt_count",
+            "created_at",
+            "updated_at"
+          ],
+          "title": "ProcessingJobResponse",
+          "type": "object"
+        },
+        "QuizChoice": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "enum": [
+                "a",
+                "b",
+                "c",
+                "d",
+                "true",
+                "false"
+              ],
+              "title": "Id",
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "text"
+          ],
+          "title": "QuizChoice",
+          "type": "object"
+        },
+        "QuizConcept": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "pattern": "^[a-z0-9-]{1,40}$",
+              "title": "Id",
+              "type": "string"
+            },
+            "label": {
+              "maxLength": 60,
+              "minLength": 1,
+              "title": "Label",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "label"
+          ],
+          "title": "QuizConcept",
+          "type": "object"
+        },
+        "QuizEvidence": {
+          "additionalProperties": false,
+          "properties": {
+            "end_seconds": {
+              "minimum": 0.0,
+              "title": "End Seconds",
+              "type": "number"
+            },
+            "kind": {
+              "const": "transcript",
+              "title": "Kind",
+              "type": "string"
+            },
+            "quote": {
+              "maxLength": 240,
+              "minLength": 1,
+              "title": "Quote",
+              "type": "string"
+            },
+            "start_seconds": {
+              "minimum": 0.0,
+              "title": "Start Seconds",
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "start_seconds",
+            "end_seconds",
+            "quote"
+          ],
+          "title": "QuizEvidence",
+          "type": "object"
+        },
+        "QuizOmitted": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "maximum": 100.0,
+              "minimum": 1.0,
+              "title": "Count",
+              "type": "integer"
+            },
+            "reason": {
+              "pattern": "^[a-z_]{1,40}$",
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "reason",
+            "count"
+          ],
+          "title": "QuizOmitted",
+          "type": "object"
+        },
+        "QuizQuestion": {
+          "additionalProperties": false,
+          "properties": {
+            "choices": {
+              "items": {
+                "$ref": "#/components/schemas/QuizChoice"
+              },
+              "title": "Choices",
+              "type": "array"
+            },
+            "concept": {
+              "$ref": "#/components/schemas/QuizConcept"
+            },
+            "correct_choice_id": {
+              "title": "Correct Choice Id",
+              "type": "string"
+            },
+            "evidence": {
+              "items": {
+                "$ref": "#/components/schemas/QuizEvidence"
+              },
+              "maxItems": 3,
+              "minItems": 1,
+              "title": "Evidence",
+              "type": "array"
+            },
+            "explanation": {
+              "maxLength": 600,
+              "minLength": 1,
+              "title": "Explanation",
+              "type": "string"
+            },
+            "grounding": {
+              "const": "screened",
+              "title": "Grounding",
+              "type": "string"
+            },
+            "hints": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2,
+              "title": "Hints",
+              "type": "array"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "prompt": {
+              "maxLength": 400,
+              "minLength": 1,
+              "title": "Prompt",
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "mcq",
+                "tf"
+              ],
+              "title": "Type",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "prompt",
+            "choices",
+            "correct_choice_id",
+            "explanation",
+            "concept",
+            "evidence",
+            "grounding"
+          ],
+          "title": "QuizQuestion",
+          "type": "object"
+        },
+        "QuizRequest": {
+          "additionalProperties": false,
+          "properties": {
+            "question_count": {
+              "default": 6,
+              "maximum": 10.0,
+              "minimum": 5.0,
+              "title": "Question Count",
+              "type": "integer"
+            },
+            "video_id": {
+              "pattern": "^[A-Za-z0-9_-]{11}$",
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "video_id"
+          ],
+          "title": "QuizRequest",
+          "type": "object"
+        },
+        "QuizResponse": {
+          "additionalProperties": false,
+          "properties": {
+            "contract_version": {
+              "const": 1,
+              "title": "Contract Version",
+              "type": "integer"
+            },
+            "generated_at": {
+              "format": "date-time",
+              "title": "Generated At",
+              "type": "string"
+            },
+            "model": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Model",
+              "type": "string"
+            },
+            "notice": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Notice"
+            },
+            "omitted": {
+              "items": {
+                "$ref": "#/components/schemas/QuizOmitted"
+              },
+              "title": "Omitted",
+              "type": "array"
+            },
+            "prompt_version": {
+              "maxLength": 40,
+              "minLength": 1,
+              "title": "Prompt Version",
+              "type": "string"
+            },
+            "questions": {
+              "items": {
+                "$ref": "#/components/schemas/QuizQuestion"
+              },
+              "title": "Questions",
+              "type": "array"
+            },
+            "quiz_id": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "title": "Quiz Id",
+              "type": "string"
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "no_transcript",
+                    "too_short",
+                    "validation_failed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            },
+            "requested_count": {
+              "maximum": 10.0,
+              "minimum": 5.0,
+              "title": "Requested Count",
+              "type": "integer"
+            },
+            "returned_count": {
+              "maximum": 10.0,
+              "minimum": 0.0,
+              "title": "Returned Count",
+              "type": "integer"
+            },
+            "status": {
+              "enum": [
+                "complete",
+                "partial",
+                "insufficient_material"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "video_id": {
+              "pattern": "^[A-Za-z0-9_-]{11}$",
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "contract_version",
+            "quiz_id",
+            "video_id",
+            "generated_at",
+            "prompt_version",
+            "model",
+            "requested_count",
+            "returned_count",
+            "status",
+            "questions"
+          ],
+          "title": "QuizResponse",
+          "type": "object"
+        },
+        "RecentExplanationResponse": {
+          "properties": {
+            "audio_url": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Audio Url"
+            },
+            "explanation_id": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Explanation Id"
+            },
+            "id": {
+              "title": "Id",
+              "type": "string"
+            },
+            "intervention_id": {
+              "title": "Intervention Id",
+              "type": "string"
+            },
+            "intervention_timestamp": {
+              "title": "Intervention Timestamp",
+              "type": "number"
+            },
+            "output_mode": {
+              "enum": [
+                "brief",
+                "explanatory",
+                "detailed"
+              ],
+              "title": "Output Mode",
+              "type": "string"
+            },
+            "text_explanation": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Text Explanation"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            },
+            "video_title": {
+              "title": "Video Title",
+              "type": "string"
+            },
+            "viewed_at": {
+              "format": "date-time",
+              "title": "Viewed At",
+              "type": "string"
+            },
+            "youtube_url": {
+              "title": "Youtube Url",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "video_id",
+            "video_title",
+            "youtube_url",
+            "intervention_id",
+            "intervention_timestamp",
+            "output_mode",
+            "viewed_at"
+          ],
+          "title": "RecentExplanationResponse",
+          "type": "object"
+        },
+        "ReleaseSession": {
+          "additionalProperties": false,
+          "properties": {
+            "reason": {
+              "default": "leave",
+              "enum": [
+                "leave",
+                "signout"
+              ],
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "title": "ReleaseSession",
+          "type": "object"
+        },
+        "RetryRequest": {
+          "additionalProperties": false,
+          "properties": {
+            "session_id": {
+              "maxLength": 36,
+              "minLength": 1,
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "session_id"
+          ],
+          "title": "RetryRequest",
+          "type": "object"
+        },
+        "ReviewUpdate": {
+          "additionalProperties": false,
+          "properties": {
+            "dismissed": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dismissed"
+            },
+            "heard": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Heard"
+            },
+            "partial_seconds": {
+              "anyOf": [
+                {
+                  "maximum": 172800.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Partial Seconds"
+            },
+            "satisfaction": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "yes",
+                    "no"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Satisfaction"
+            }
+          },
+          "title": "ReviewUpdate",
+          "type": "object"
+        },
+        "SaveRequest": {
+          "additionalProperties": false,
+          "properties": {
+            "explanation_id": {
+              "title": "Explanation Id",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "explanation_id"
+          ],
+          "title": "SaveRequest",
+          "type": "object"
+        },
+        "Signup": {
+          "additionalProperties": false,
+          "properties": {
+            "display_name": {
+              "default": "",
+              "maxLength": 120,
+              "title": "Display Name",
+              "type": "string"
+            },
+            "password": {
+              "maxLength": 128,
+              "minLength": 8,
+              "title": "Password",
+              "type": "string"
+            },
+            "username": {
+              "maxLength": 64,
+              "minLength": 3,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+              "title": "Username",
+              "type": "string"
+            }
+          },
+          "required": [
+            "username",
+            "password"
+          ],
+          "title": "Signup",
+          "type": "object"
+        },
+        "SpeakRequest": {
+          "properties": {
+            "text": {
+              "maxLength": 400,
+              "minLength": 1,
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "title": "SpeakRequest",
+          "type": "object"
+        },
+        "TranscribeResponse": {
+          "properties": {
+            "duration_seconds": {
+              "minimum": 0.0,
+              "title": "Duration Seconds",
+              "type": "number"
+            },
+            "language": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            },
+            "language_probability": {
+              "anyOf": [
+                {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language Probability"
+            },
+            "no_speech": {
+              "default": false,
+              "title": "No Speech",
+              "type": "boolean"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "text",
+            "duration_seconds"
+          ],
+          "title": "TranscribeResponse",
+          "type": "object"
+        },
+        "ValidationError": {
+          "properties": {
+            "ctx": {
+              "title": "Context",
+              "type": "object"
+            },
+            "input": {
+              "title": "Input"
+            },
+            "loc": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "title": "Location",
+              "type": "array"
+            },
+            "msg": {
+              "title": "Message",
+              "type": "string"
+            },
+            "type": {
+              "title": "Error Type",
+              "type": "string"
+            }
+          },
+          "required": [
+            "loc",
+            "msg",
+            "type"
+          ],
+          "title": "ValidationError",
+          "type": "object"
+        },
+        "VideoMetaResponse": {
+          "properties": {
+            "channel_name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel Name"
+            },
+            "duration_formatted": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Formatted"
+            },
+            "duration_seconds": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Seconds"
+            },
+            "exists": {
+              "title": "Exists",
+              "type": "boolean"
+            },
+            "processed": {
+              "title": "Processed",
+              "type": "boolean"
+            },
+            "thumbnail_url": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thumbnail Url"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Title"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "video_id",
+            "exists",
+            "processed"
+          ],
+          "title": "VideoMetaResponse",
+          "type": "object"
+        },
+        "VideoSearchResult": {
+          "properties": {
+            "canonical_url": {
+              "title": "Canonical Url",
+              "type": "string"
+            },
+            "channel_name": {
+              "title": "Channel Name",
+              "type": "string"
+            },
+            "duration_formatted": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration Formatted"
+            },
+            "duration_seconds": {
+              "maximum": 600.0,
+              "minimum": 1.0,
+              "title": "Duration Seconds",
+              "type": "integer"
+            },
+            "thumbnail_url": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thumbnail Url"
+            },
+            "title": {
+              "title": "Title",
+              "type": "string"
+            },
+            "video_id": {
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "video_id",
+            "title",
+            "channel_name",
+            "duration_seconds",
+            "canonical_url"
+          ],
+          "title": "VideoSearchResult",
+          "type": "object"
+        },
+        "VoiceContext": {
+          "properties": {
+            "available_actions": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 80,
+              "title": "Available Actions",
+              "type": "array"
+            },
+            "current_moment_ref": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Current Moment Ref"
+            },
+            "explanation_question": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ExplanationQuestion"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/ContextItem"
+              },
+              "maxItems": 60,
+              "title": "Items",
+              "type": "array"
+            },
+            "language_hint": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language Hint"
+            },
+            "last_action": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last Action"
+            },
+            "lecture_seconds": {
+              "anyOf": [
+                {
+                  "maximum": 172800.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lecture Seconds"
+            },
+            "pending_confirmation": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pending Confirmation"
+            },
+            "playing": {
+              "default": "unknown",
+              "enum": [
+                "lecture",
+                "explanation",
+                "none",
+                "unknown"
+              ],
+              "title": "Playing",
+              "type": "string"
+            },
+            "presentation_mode": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "accessibility",
+                    "study"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Presentation Mode"
+            },
+            "screen": {
+              "enum": [
+                "home",
+                "subject",
+                "timeline",
+                "explanation",
+                "bookmarks",
+                "library",
+                "notes",
+                "quiz",
+                "welcome",
+                "login",
+                "signup"
+              ],
+              "title": "Screen",
+              "type": "string"
+            },
+            "video_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Video Id"
+            }
+          },
+          "required": [
+            "screen"
+          ],
+          "title": "VoiceContext",
+          "type": "object"
+        }
+      }
+    },
+    "info": {
+      "title": "Synapse API",
+      "version": "1.0.0"
+    },
+    "openapi": "3.1.0",
+    "paths": {
+      "/": {
+        "get": {
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "/auth/login": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Credentials"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "local-accounts"
+          ]
+        }
+      },
+      "/auth/logout": {
+        "post": {
+          "responses": {
+            "204": {}
+          },
+          "tags": [
+            "local-accounts"
+          ]
+        }
+      },
+      "/auth/session": {
+        "get": {
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            }
+          },
+          "tags": [
+            "local-accounts"
+          ]
+        }
+      },
+      "/auth/signup": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Signup"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "201": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "local-accounts"
+          ]
+        }
+      },
+      "/health": {
+        "get": {
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "/me/explanation-requests": {
+        "get": {
+          "parameters": [
+            {
+              "in": "query",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "pattern": "^[A-Za-z0-9_-]{11}$",
+                "title": "Video Id",
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "before",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "maxLength": 36,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Before"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "explanation-requests"
+          ]
+        },
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "explanation-requests"
+          ]
+        }
+      },
+      "/me/explanation-requests/{identity}": {
+        "patch": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "identity",
+              "required": true,
+              "schema": {
+                "title": "Identity",
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewUpdate"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "explanation-requests"
+          ]
+        }
+      },
+      "/me/explanation-requests/{identity}/retry": {
+        "post": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "identity",
+              "required": true,
+              "schema": {
+                "title": "Identity",
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "explanation-requests"
+          ]
+        }
+      },
+      "/me/explanations/recent": {
+        "get": {
+          "parameters": [
+            {
+              "in": "query",
+              "name": "limit",
+              "required": false,
+              "schema": {
+                "default": 50,
+                "maximum": 200,
+                "minimum": 1,
+                "title": "Limit",
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "items": {
+                      "$ref": "#/components/schemas/RecentExplanationResponse"
+                    },
+                    "title": "Response List Recent Explanations Me Explanations Recent Get",
+                    "type": "array"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        }
+      },
+      "/me/explanations/recent/{history_id}": {
+        "delete": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "history_id",
+              "required": true,
+              "schema": {
+                "title": "History Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "204": {},
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        }
+      },
+      "/me/explanations/{explanation_id}/viewed": {
+        "put": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "explanation_id",
+              "required": true,
+              "schema": {
+                "title": "Explanation Id",
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/RecentExplanationResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        }
+      },
+      "/me/lecture-sessions": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenSession"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "201": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "explanation-requests"
+          ]
+        }
+      },
+      "/me/lecture-sessions/{identity}/heartbeat": {
+        "put": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "identity",
+              "required": true,
+              "schema": {
+                "title": "Identity",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "explanation-requests"
+          ]
+        }
+      },
+      "/me/lecture-sessions/{identity}/release": {
+        "post": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "identity",
+              "required": true,
+              "schema": {
+                "title": "Identity",
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseSession"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "explanation-requests"
+          ]
+        }
+      },
+      "/me/lectures/recent": {
+        "get": {
+          "parameters": [
+            {
+              "in": "query",
+              "name": "limit",
+              "required": false,
+              "schema": {
+                "default": 50,
+                "maximum": 200,
+                "minimum": 1,
+                "title": "Limit",
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "items": {
+                      "$ref": "#/components/schemas/LectureActivityResponse"
+                    },
+                    "title": "Response List Recent Lectures Me Lectures Recent Get",
+                    "type": "array"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        }
+      },
+      "/me/lectures/{video_id}/opened": {
+        "put": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "maxLength": 128,
+                "minLength": 1,
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureOpenedRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/LectureActivityResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        }
+      },
+      "/me/lectures/{video_id}/recent": {
+        "delete": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "204": {},
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        }
+      },
+      "/me/library": {
+        "get": {
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "items": {
+                      "$ref": "#/components/schemas/LibraryItemResponse"
+                    },
+                    "title": "Response List Library Me Library Get",
+                    "type": "array"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        }
+      },
+      "/me/library/{video_id}": {
+        "delete": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "204": {},
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        },
+        "put": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "maxLength": 128,
+                "minLength": 1,
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryUpsertRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/LibraryItemResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        }
+      },
+      "/me/playback/{video_id}": {
+        "delete": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "204": {},
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        },
+        "get": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PlaybackProgressResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        },
+        "put": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "maxLength": 128,
+                "minLength": 1,
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackProgressUpsertRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PlaybackProgressResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "learning-history"
+          ]
+        }
+      },
+      "/me/saved-explanations": {
+        "get": {
+          "parameters": [
+            {
+              "in": "query",
+              "name": "kind",
+              "required": false,
+              "schema": {
+                "default": "recent",
+                "pattern": "^(recent|bookmarks)$",
+                "title": "Kind",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        },
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        }
+      },
+      "/me/saved-explanations/{identity}": {
+        "get": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "identity",
+              "required": true,
+              "schema": {
+                "title": "Identity",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        }
+      },
+      "/me/saved-explanations/{identity}/bookmark": {
+        "delete": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "identity",
+              "required": true,
+              "schema": {
+                "title": "Identity",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "204": {},
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        },
+        "put": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "identity",
+              "required": true,
+              "schema": {
+                "title": "Identity",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        }
+      },
+      "/me/saved-explanations/{identity}/viewed": {
+        "put": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "identity",
+              "required": true,
+              "schema": {
+                "title": "Identity",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        }
+      },
+      "/me/saved-explanations/{identity}/{asset}": {
+        "get": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "identity",
+              "required": true,
+              "schema": {
+                "title": "Identity",
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "asset",
+              "required": true,
+              "schema": {
+                "title": "Asset",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        }
+      },
+      "/me/saved-lectures/{video_id}": {
+        "get": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        }
+      },
+      "/me/saved-library": {
+        "get": {
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        }
+      },
+      "/me/saved-library/{video_id}": {
+        "put": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        }
+      },
+      "/me/voice-notes": {
+        "get": {
+          "parameters": [
+            {
+              "in": "query",
+              "name": "video_id",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Video Id"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        },
+        "post": {
+          "requestBody": {
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "$ref": "#/components/schemas/Body_upload_me_voice_notes_post"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        }
+      },
+      "/me/voice-notes/{identity}": {
+        "delete": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "identity",
+              "required": true,
+              "schema": {
+                "title": "Identity",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "204": {},
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        }
+      },
+      "/me/voice-notes/{identity}/audio": {
+        "get": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "identity",
+              "required": true,
+              "schema": {
+                "title": "Identity",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "personal-storage"
+          ]
+        }
+      },
+      "/ready": {
+        "get": {
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "/video/ask": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/AskResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/intervention/bookmark/{intervention_id}": {
+        "post": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "intervention_id",
+              "required": true,
+              "schema": {
+                "title": "Intervention Id",
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarkRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/BookmarkResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/intervention/explain": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateExplanationRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/GenerateExplanationResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/intervention/explain/stream": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateExplanationRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/intervention/{intervention_id}/audio": {
+        "get": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "intervention_id",
+              "required": true,
+              "schema": {
+                "title": "Intervention Id",
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "output_mode",
+              "required": false,
+              "schema": {
+                "default": "explanatory",
+                "pattern": "^(brief|explanatory|detailed)$",
+                "title": "Output Mode",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/intervention/{intervention_id}/explanation": {
+        "get": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "intervention_id",
+              "required": true,
+              "schema": {
+                "title": "Intervention Id",
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "output_mode",
+              "required": false,
+              "schema": {
+                "default": "explanatory",
+                "title": "Output Mode",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/GenerateExplanationResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/meta/{video_id}": {
+        "get": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "pattern": "^[A-Za-z0-9_-]{11}$",
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/VideoMetaResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/process": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessVideoRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProcessVideoResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/processing-jobs": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessVideoRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProcessingJobResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/processing-jobs/{job_id}": {
+        "get": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "job_id",
+              "required": true,
+              "schema": {
+                "title": "Job Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProcessingJobResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/processing-jobs/{job_id}/cancel": {
+        "post": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "job_id",
+              "required": true,
+              "schema": {
+                "title": "Job Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProcessingJobResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/processing-jobs/{job_id}/resume": {
+        "post": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "job_id",
+              "required": true,
+              "schema": {
+                "title": "Job Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProcessingJobResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/processing-jobs/{job_id}/retry": {
+        "post": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "job_id",
+              "required": true,
+              "schema": {
+                "title": "Job Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProcessingJobResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/quiz": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/QuizResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "quiz"
+          ]
+        }
+      },
+      "/video/search": {
+        "get": {
+          "parameters": [
+            {
+              "in": "query",
+              "name": "q",
+              "required": true,
+              "schema": {
+                "maxLength": 200,
+                "minLength": 1,
+                "title": "Q",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "items": {
+                      "$ref": "#/components/schemas/VideoSearchResult"
+                    },
+                    "title": "Response Search Videos Video Search Get",
+                    "type": "array"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/{video_id}/explanations/cancel": {
+        "post": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "pattern": "^[A-Za-z0-9_-]{11}$",
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/{video_id}/explanations/open": {
+        "post": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "pattern": "^[A-Za-z0-9_-]{11}$",
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProcessingJobResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/{video_id}/explanations/status": {
+        "get": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "pattern": "^[A-Za-z0-9_-]{11}$",
+                "title": "Video Id",
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "output_mode",
+              "required": false,
+              "schema": {
+                "default": "explanatory",
+                "pattern": "^(brief|explanatory|detailed)$",
+                "title": "Output Mode",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ExplanationPreparationStatusResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/{video_id}/interventions": {
+        "get": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "title": "Video Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProcessVideoResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/{video_id}/interventions/{intervention_id}/explanations/request": {
+        "post": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "pattern": "^[A-Za-z0-9_-]{11}$",
+                "title": "Video Id",
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "intervention_id",
+              "required": true,
+              "schema": {
+                "pattern": "^[A-Za-z0-9-]{1,64}$",
+                "title": "Intervention Id",
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "output_mode",
+              "required": false,
+              "schema": {
+                "default": "explanatory",
+                "pattern": "^(brief|explanatory|detailed)$",
+                "title": "Output Mode",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ExplanationRetryResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/video/{video_id}/interventions/{intervention_id}/explanations/retry": {
+        "post": {
+          "parameters": [
+            {
+              "in": "path",
+              "name": "video_id",
+              "required": true,
+              "schema": {
+                "pattern": "^[A-Za-z0-9_-]{11}$",
+                "title": "Video Id",
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "intervention_id",
+              "required": true,
+              "schema": {
+                "pattern": "^[A-Za-z0-9-]{1,64}$",
+                "title": "Intervention Id",
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "output_mode",
+              "required": false,
+              "schema": {
+                "default": "explanatory",
+                "pattern": "^(brief|explanatory|detailed)$",
+                "title": "Output Mode",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ExplanationRetryResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "video"
+          ]
+        }
+      },
+      "/voice/interpret": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterpretRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/InterpretResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "voice"
+          ]
+        }
+      },
+      "/voice/speak": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeakRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {}
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "voice"
+          ]
+        }
+      },
+      "/voice/transcribe": {
+        "post": {
+          "requestBody": {
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "$ref": "#/components/schemas/Body_transcribe_voice_transcribe_post"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TranscribeResponse"
+                  }
+                }
+              }
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              }
+            }
+          },
+          "tags": [
+            "voice"
+          ]
+        }
+      },
+      "/voice/warmup": {
+        "post": {
+          "responses": {
+            "204": {}
+          },
+          "tags": [
+            "voice"
+          ]
+        }
+      }
+    }
+  }
+}

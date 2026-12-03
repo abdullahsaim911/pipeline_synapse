@@ -127,6 +127,8 @@ tests/*
 !tests/voice/**
 !tests/transcription/
 !tests/transcription/**
+!tests/contracts/
+!tests/contracts/**
 tests/**/__pycache__/
 tests/**/*.py[cod]
 plans/
