@@ -12,21 +12,24 @@ from fastapi import FastAPI, Response, status
 from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 
+from api.auth import router as auth_router
 from api.database import SessionLocal, engine
+from api.dependencies import get_data_dir, get_orchestrator
 from api.explanation_preparation import ExplanationPreparationManager
+from api.logging_setup import configure_logging
 from api.migrations import require_current_schema
 from api.model_warmup import ModalWarmup
+from api.on_demand import OnDemandExplanations
 from api.processing_jobs import ProcessingJobManager
 from api.resource_guard import require_processing_headroom
-from api.routers import learning_history_router, video_router
-from api.routers import video as video_module
-from api.routers.quiz import router as quiz_router
-from api.logging_setup import configure_ask_logging
+from api.routers import (
+    explanation_requests_router,
+    learning_history_router,
+    personal_storage_router,
+    quiz_router,
+    video_router,
+)
 from api.security import configure_cors
-from api.auth import router as auth_router
-from api.routers.personal_storage import router as personal_storage_router
-from api.routers.explanation_requests import router as explanation_requests_router
-from api.on_demand import OnDemandExplanations
 from stage_tracing import trace_stage
 from voice.lifecycle import VoiceWarmup
 from voice.routes import router as voice_router, shutdown_voice_runtime
@@ -35,7 +38,7 @@ from tts_engine.lifecycle import TTSWarmup
 from youtube_runtime import extract_youtube_video_id
 
 load_dotenv()
-configure_ask_logging()
+configure_logging()
 
 
 @asynccontextmanager
@@ -57,14 +60,14 @@ async def lifespan(app: FastAPI):
     app.state.mistral_warmup = mistral_warmup
     preparation = ExplanationPreparationManager(
         session_factory=SessionLocal,
-        orchestrator_factory=video_module.get_orchestrator,
-        data_dir=video_module.get_data_dir(),
+        orchestrator_factory=get_orchestrator,
+        data_dir=get_data_dir(),
         before_inference=warmup.ensure_ready_for_inference,
     )
     app.state.explanation_preparation = preparation
     processing = ProcessingJobManager(
         session_factory=SessionLocal,
-        orchestrator_factory=video_module.get_orchestrator,
+        orchestrator_factory=get_orchestrator,
         preparation_manager=preparation,
         video_id_extractor=extract_youtube_video_id,
         admission_guard=require_processing_headroom,

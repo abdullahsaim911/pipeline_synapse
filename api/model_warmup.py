@@ -22,6 +22,7 @@ import urllib.request
 from pathlib import Path
 from typing import Optional
 
+from common.env import positive_float as _positive_seconds
 from modal_inference.config import MODEL_ID
 from vlm_interface.vlm_types import PROVIDER_ENV_VAR, PROVIDER_MODAL
 from stage_tracing import trace_stage
@@ -57,15 +58,6 @@ def modal_warmup_enabled() -> bool:
     provider = os.environ.get(PROVIDER_ENV_VAR, PROVIDER_MODAL).strip().lower()
     configured = os.environ.get(WARMUP_ENABLED_ENV_VAR, "").strip().lower()
     return provider == PROVIDER_MODAL and configured not in _FALSE_VALUES
-
-
-def _positive_seconds(variable: str, default: float) -> float:
-    raw = os.environ.get(variable, "").strip()
-    try:
-        value = float(raw) if raw else default
-    except ValueError:
-        value = default
-    return value if value > 0 else default
 
 
 class ModalWarmup:

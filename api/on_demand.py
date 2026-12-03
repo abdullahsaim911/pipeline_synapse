@@ -1,5 +1,5 @@
 """Owned request/session lifecycle around the existing shared preparation workers."""
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from contextvars import ContextVar
 import hashlib
 import json
@@ -14,12 +14,9 @@ from api.models import (Explanation, ExplanationPreparation, ExplanationRequest,
                         LectureSessionInterest, ProcessingJob, SavedExplanation, Transcript, Video)
 from api.personal_storage import snapshot
 from api.processing_jobs import ProcessingJobBusyError
+from common.timeutil import utcnow
 
 logger = logging.getLogger(__name__)
-
-
-def utcnow():
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class OnDemandExplanations:

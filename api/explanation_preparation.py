@@ -16,7 +16,7 @@ import time
 import uuid
 from collections import deque
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any, Callable, Optional
 
 from sqlalchemy import or_, update
@@ -41,12 +41,14 @@ from api.processing_jobs import (
     commit_active_slot,
     release_terminal_video_slot,
 )
+from common.env import positive_float as _positive_seconds
+from common.output_modes import VALID_OUTPUT_MODES
+from common.timeutil import utcnow as _utcnow
 from stage_tracing import TraceContext, bind_trace, new_trace_id, trace_stage
 from tts_engine.streaming import AudioStreams
 
 logger = logging.getLogger(__name__)
 
-VALID_OUTPUT_MODES = {"brief", "explanatory", "detailed"}
 DEFAULT_MAX_ATTEMPTS = 3
 DEFAULT_VLM_RETRY_SECONDS = 30.0
 DEFAULT_VLM_MAX_WAIT_SECONDS = 900.0
@@ -67,20 +69,6 @@ STAGE_TEXT_READY = "text_ready"
 STAGE_TTS = "generating_tts"
 STAGE_READY = "ready"
 STAGE_FAILED = "failed"
-
-
-def _utcnow() -> datetime:
-    """Naive UTC for compatibility with existing SQLite DateTime columns."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
-
-
-def _positive_seconds(variable: str, default: float) -> float:
-    raw = os.getenv(variable, "").strip()
-    try:
-        value = float(raw) if raw else default
-    except ValueError:
-        value = default
-    return value if value > 0 else default
 
 
 class PreparationNotRetryableError(RuntimeError):

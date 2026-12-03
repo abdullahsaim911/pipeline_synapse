@@ -8,6 +8,7 @@ from api.auth import get_current_user
 from api.database import get_db
 from api.models import User
 from api.security import enforce_allowed_origin
+from common.output_modes import OutputMode
 
 router = APIRouter(prefix="/me", tags=["explanation-requests"],
     dependencies=[Depends(enforce_allowed_origin)])
@@ -30,7 +31,7 @@ class ExplainRequest(OpenSession):
     operation_id: str = Field(min_length=1, max_length=64)
     timestamp_seconds: float = Field(ge=0, le=172800)
     intervention_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9-]{1,64}$")
-    output_mode: Literal["brief", "explanatory", "detailed"] = "explanatory"
+    output_mode: OutputMode = "explanatory"
 
 
 class ReviewUpdate(StrictBody):

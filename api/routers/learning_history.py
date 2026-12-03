@@ -1,7 +1,6 @@
 """Local account APIs for personal lecture and explanation history."""
 
-from datetime import datetime, timedelta, timezone
-from urllib.parse import quote
+from datetime import timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Path as ApiPath, Query, Response
 from sqlalchemy.orm import Session
@@ -29,14 +28,12 @@ from api.models import (
     Video,
 )
 from api.security import enforce_allowed_origin
+from api.urls import explanation_audio_url
+from common.timeutil import utcnow as _utcnow
 
 
 router = APIRouter(prefix="/me", tags=["learning-history"])
 RETENTION_DAYS = 30
-
-
-def _utcnow() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def _video(db: Session, video_id: str) -> Video:
@@ -359,10 +356,7 @@ def _recent_explanation_response(
 ) -> RecentExplanationResponse:
     audio_url = None
     if explanation is not None and explanation.audio_file_path:
-        audio_url = (
-            f"/video/intervention/{quote(intervention.id, safe='')}/audio"
-            f"?output_mode={quote(row.output_mode, safe='')}"
-        )
+        audio_url = explanation_audio_url(intervention.id, row.output_mode)
     return RecentExplanationResponse(
         id=str(row.id),
         explanation_id=row.explanation_id,

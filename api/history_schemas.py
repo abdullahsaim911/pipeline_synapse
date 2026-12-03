@@ -1,12 +1,11 @@
 """Strict request and response contracts for local learning history."""
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
-ExplanationMode = Literal["brief", "explanatory", "detailed"]
+from common.output_modes import OutputMode as ExplanationMode
 
 
 class StrictRequest(BaseModel):

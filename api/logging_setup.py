@@ -174,9 +174,3 @@ def configure_logging() -> None:
     root.setLevel(min(root.level or level, level))
     for name in _SYNAPSE_NAMESPACES:
         logging.getLogger(name).setLevel(level)
-
-
-def configure_ask_logging() -> None:
-    """Backward-compatible entry point retained for existing imports."""
-
-    configure_logging()

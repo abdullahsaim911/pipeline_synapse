@@ -11,7 +11,7 @@ import time
 import uuid
 from concurrent.futures import Future, ThreadPoolExecutor, wait as wait_futures
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -33,6 +33,8 @@ from api.models import (
     Video,
 )
 from category_normalization import normalize_category_labels
+from common.output_modes import VALID_OUTPUT_MODES
+from common.timeutil import utcnow as _utcnow
 from stage_tracing import TraceContext, bind_trace, trace_stage
 
 
@@ -44,7 +46,6 @@ SAFE_ERRORS = {
     "invalid_cache": "The saved video cache was incomplete and must be rebuilt.",
     "internal_error": "Video processing failed unexpectedly. You can retry this job.",
 }
-VALID_OUTPUT_MODES = {"brief", "explanatory", "detailed"}
 
 
 class ProcessingPersistenceError(RuntimeError):
@@ -80,11 +81,6 @@ class CacheInspection:
     @property
     def valid(self) -> bool:
         return self.state == "valid"
-
-
-def _utcnow() -> datetime:
-    # SQLite returns naive UTC values even when DateTime(timezone=True) is used.
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def _frame_is_missing(frame_path: str) -> bool:

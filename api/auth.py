@@ -1,5 +1,5 @@
 """Local account identity. Shared pipeline work never depends on browser sessions."""
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 import hashlib
 import os
 import secrets
@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from api.database import get_db
 from api.models import AccountCredential, AccountSession, LectureSessionInterest, User, LOCAL_DEVELOPMENT_USER_ID, LOCAL_DEVELOPMENT_PROFILE_KEY
 from api.security import enforce_allowed_origin
+from common.timeutil import utcnow
 
 LOCAL_ENVIRONMENTS = {"", "dev", "development", "local", "test"}
 SESSION_DAYS = 30
@@ -27,10 +28,6 @@ _hash_slots = threading.BoundedSemaphore(2)
 _attempt_lock = threading.Lock()
 _attempts = OrderedDict()
 _dummy_hash = None
-
-
-def utcnow():
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def local_transport(request: Request):

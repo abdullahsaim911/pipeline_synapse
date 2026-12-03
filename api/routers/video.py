@@ -10,7 +10,6 @@ import os
 import re
 import sys
 from typing import List
-from urllib.parse import quote
 
 from fastapi import (
     APIRouter,
@@ -30,7 +29,12 @@ if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
 from api.database import get_db
+# Re-exported: tests override and patch these through this module.
+from api.dependencies import get_data_dir, get_orchestrator, get_preparation_manager
+from api.errors import llm_transient_error, processing_busy_error, retry_exhausted_error
+from api.urls import explanation_audio_url
 from api.video_metadata import resolve_video_title
+from common.output_modes import OUTPUT_MODE_PATTERN
 from api.explanation_service import (
     ExplanationTargetNotFoundError,
     find_valid_cached_explanation,
@@ -80,12 +84,8 @@ from api.youtube_search import (
 from llm_interface.providers import (
     LLMAuthenticationError,
     LLMConfigurationError,
-    LLMConnectionError,
     LLMMalformedResponseError,
     LLMProviderError,
-    LLMRateLimitError,
-    LLMTimeoutError,
-    LLMUnavailableError,
 )
 from api.security import enforce_allowed_origin
 from api.resource_guard import LocalResourcesUnavailableError, require_processing_headroom
@@ -100,28 +100,6 @@ logger = logging.getLogger(__name__)
 
 
 router = APIRouter(prefix="/video", tags=["video"])
-
-# Lazy load orchestrator to avoid PyTorch import issues on startup
-orchestrator = None
-
-
-def get_orchestrator():
-    """Lazy load orchestrator when needed."""
-    global orchestrator
-    if orchestrator is None:
-        from orchestrator.orchestrator import PipelineOrchestrator
-        orchestrator = PipelineOrchestrator(base_dir="data")
-    return orchestrator
-
-
-def get_data_dir() -> str:
-    """Root folder holding data/<video_id>/ (dependency, overridable in tests)."""
-    return os.path.join(project_root, "data")
-
-
-def get_preparation_manager(request: Request):
-    """Return the lifespan-owned worker, or None in router-only test apps."""
-    return getattr(request.app.state, "explanation_preparation", None)
 
 
 def _processing_manager(request: Request, db: Session, preparation_manager):
@@ -158,10 +136,7 @@ def _audio_url(intervention_id: str, output_mode: str, audio_file_path: str | No
     """Return the API resource for a generated audio file without exposing its path."""
     if not audio_file_path:
         return None
-    return (
-        f"/video/intervention/{quote(intervention_id, safe='')}/audio"
-        f"?output_mode={quote(output_mode, safe='')}"
-    )
+    return explanation_audio_url(intervention_id, output_mode)
 
 
 def calculate_category_counts(interventions: List) -> CategoryCounts:
@@ -392,11 +367,7 @@ def create_or_join_processing_job(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except ProcessingJobBusyError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail={"code": "video_processing_busy", "active_video_id": exc.video_id,
-                    "active_job_id": exc.job_id},
-        )
+        raise processing_busy_error(exc)
     except LocalResourcesUnavailableError:
         raise HTTPException(
             status_code=503,
@@ -449,11 +420,7 @@ def retry_processing_job(
             response.status_code = 200
         return ProcessingJobResponse(**snapshot)
     except ProcessingJobBusyError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail={"code": "video_processing_busy", "active_video_id": exc.video_id,
-                    "active_job_id": exc.job_id},
-        )
+        raise processing_busy_error(exc)
     except (ProcessingJobNotFoundError, ValueError):
         raise HTTPException(status_code=404, detail="Processing job not found.")
 
@@ -501,11 +468,7 @@ def resume_processing_job(
             response.status_code = 200
         return ProcessingJobResponse(**snapshot)
     except ProcessingJobBusyError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail={"code": "video_processing_busy", "active_video_id": exc.video_id,
-                    "active_job_id": exc.job_id},
-        )
+        raise processing_busy_error(exc)
     except (ProcessingJobNotFoundError, ValueError):
         raise HTTPException(status_code=404, detail="Processing job not found.")
 
@@ -556,11 +519,7 @@ def process_video(
     except ProcessingJobTimeoutError:
         raise HTTPException(status_code=504, detail="Video processing is still running.")
     except ProcessingJobBusyError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail={"code": "video_processing_busy", "active_video_id": exc.video_id,
-                    "active_job_id": exc.job_id},
-        )
+        raise processing_busy_error(exc)
     except HTTPException:
         raise
     except ValueError as e:
@@ -648,22 +607,9 @@ def generate_explanation(
     except ExplanationTargetNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except PreparationRetryExhaustedError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "retry_exhausted",
-                "attempt_count": exc.attempt_count,
-            },
-        )
+        raise retry_exhausted_error(exc)
     except ProcessingJobBusyError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "video_processing_busy",
-                "active_video_id": exc.video_id,
-                "active_job_id": exc.job_id,
-            },
-        )
+        raise processing_busy_error(exc)
     except HTTPException:
         raise
     except ValueError as e:
@@ -743,7 +689,7 @@ def get_explanation_preparation_status(
     video_id: str = ApiPath(..., pattern=r"^[A-Za-z0-9_-]{11}$"),
     output_mode: str = Query(
         default="explanatory",
-        pattern=r"^(brief|explanatory|detailed)$",
+        pattern=OUTPUT_MODE_PATTERN,
     ),
     preparation_manager=Depends(get_preparation_manager),
 ):
@@ -775,30 +721,19 @@ def get_explanation_preparation_status(
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@router.post(
-    "/{video_id}/interventions/{intervention_id}/explanations/retry",
-    response_model=ExplanationRetryResponse,
-    status_code=202,
-    dependencies=[Depends(enforce_allowed_origin)],
-)
-def retry_explanation_preparation(
-    response: Response,
-    video_id: str = ApiPath(..., pattern=r"^[A-Za-z0-9_-]{11}$"),
-    intervention_id: str = ApiPath(..., pattern=r"^[A-Za-z0-9-]{1,64}$"),
-    output_mode: str = Query(
-        default="explanatory",
-        pattern=r"^(brief|explanatory|detailed)$",
-    ),
-    preparation_manager=Depends(get_preparation_manager),
-):
-    """Requeue one failed preparation key without waiting for inference."""
+def _admit_preparation(response, preparation_manager, operation, video_id, intervention_id, output_mode):
+    """Run ``preparation_manager.<operation>`` and map its outcome to HTTP.
+
+    Shared by the retry and request endpoints, which differ only in the call.
+    200 means nothing new was queued; 202 (the route default) means it was.
+    """
     if preparation_manager is None:
         raise HTTPException(
             status_code=503,
             detail="Explanation preparation is unavailable.",
         )
     try:
-        result = preparation_manager.retry(
+        result = getattr(preparation_manager, operation)(
             video_id, intervention_id, output_mode
         )
         if not result.queued:
@@ -821,22 +756,31 @@ def retry_explanation_preparation(
             detail={"code": "not_failed"},
         )
     except PreparationRetryExhaustedError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "retry_exhausted",
-                "attempt_count": exc.attempt_count,
-            },
-        )
+        raise retry_exhausted_error(exc)
     except ProcessingJobBusyError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "video_processing_busy",
-                "active_video_id": exc.video_id,
-                "active_job_id": exc.job_id,
-            },
-        )
+        raise processing_busy_error(exc)
+
+
+@router.post(
+    "/{video_id}/interventions/{intervention_id}/explanations/retry",
+    response_model=ExplanationRetryResponse,
+    status_code=202,
+    dependencies=[Depends(enforce_allowed_origin)],
+)
+def retry_explanation_preparation(
+    response: Response,
+    video_id: str = ApiPath(..., pattern=r"^[A-Za-z0-9_-]{11}$"),
+    intervention_id: str = ApiPath(..., pattern=r"^[A-Za-z0-9-]{1,64}$"),
+    output_mode: str = Query(
+        default="explanatory",
+        pattern=OUTPUT_MODE_PATTERN,
+    ),
+    preparation_manager=Depends(get_preparation_manager),
+):
+    """Requeue one failed preparation key without waiting for inference."""
+    return _admit_preparation(
+        response, preparation_manager, "retry", video_id, intervention_id, output_mode
+    )
 
 
 @router.post(
@@ -851,56 +795,14 @@ def request_explanation_preparation(
     intervention_id: str = ApiPath(..., pattern=r"^[A-Za-z0-9-]{1,64}$"),
     output_mode: str = Query(
         default="explanatory",
-        pattern=r"^(brief|explanatory|detailed)$",
+        pattern=OUTPUT_MODE_PATTERN,
     ),
     preparation_manager=Depends(get_preparation_manager),
 ):
     """Admit one requested preparation key without waiting for inference."""
-    if preparation_manager is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Explanation preparation is unavailable.",
-        )
-    try:
-        result = preparation_manager.request(
-            video_id, intervention_id, output_mode
-        )
-        if not result.queued:
-            response.status_code = 200
-        return ExplanationRetryResponse(
-            video_id=video_id,
-            intervention_id=intervention_id,
-            output_mode=output_mode,
-            status=result.status,
-            error_code=result.error_code,
-            attempt_count=result.attempt_count,
-        )
-    except ExplanationTargetNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
-    except PreparationCancelledError:
-        raise HTTPException(status_code=409, detail={"code": "preparation_cancelled"})
-    except PreparationNotRetryableError:
-        raise HTTPException(
-            status_code=409,
-            detail={"code": "not_failed"},
-        )
-    except PreparationRetryExhaustedError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "retry_exhausted",
-                "attempt_count": exc.attempt_count,
-            },
-        )
-    except ProcessingJobBusyError as exc:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "video_processing_busy",
-                "active_video_id": exc.video_id,
-                "active_job_id": exc.job_id,
-            },
-        )
+    return _admit_preparation(
+        response, preparation_manager, "request", video_id, intervention_id, output_mode
+    )
 
 
 # ============================================================================
@@ -1126,7 +1028,7 @@ async def get_explanation_audio(
     intervention_id: str,
     output_mode: str = Query(
         default="explanatory",
-        pattern=r"^(brief|explanatory|detailed)$",
+        pattern=OUTPUT_MODE_PATTERN,
     ),
     db: Session = Depends(get_db),
     data_dir: str = Depends(get_data_dir),
@@ -1158,12 +1060,9 @@ def _llm_http_error(exc: LLMProviderError) -> HTTPException:
     """Map provider failures to HTTP errors without exposing provider details."""
     if isinstance(exc, LLMConfigurationError):
         return HTTPException(status_code=500, detail="Question answering is not configured on this server.")
-    if isinstance(exc, LLMRateLimitError):
-        return HTTPException(status_code=429, detail="The AI service is busy or over its quota. Please try again shortly.")
-    if isinstance(exc, LLMTimeoutError):
-        return HTTPException(status_code=504, detail="The AI service took too long to respond. Please try again.")
-    if isinstance(exc, (LLMConnectionError, LLMUnavailableError)):
-        return HTTPException(status_code=503, detail="The AI service is temporarily unavailable. Please try again.")
+    transient = llm_transient_error(exc)
+    if transient is not None:
+        return transient
     if isinstance(exc, LLMMalformedResponseError):
         return HTTPException(status_code=502, detail="The AI service returned an unusable response. Please try again.")
     if isinstance(exc, LLMAuthenticationError):

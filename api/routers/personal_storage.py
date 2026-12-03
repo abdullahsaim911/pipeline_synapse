@@ -1,5 +1,5 @@
 """Local account personal storage. No client-supplied ownership or file paths."""
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta, timezone
 import hashlib
 import json
 import uuid
@@ -19,6 +19,7 @@ from api.personal_storage import (MAX_RECORDING_BYTES, capture_lecture, drain_de
 from api.routers.learning_history import get_local_development_user
 from api.security import enforce_allowed_origin
 from api.video_metadata import resolve_video_title
+from common.timeutil import utcnow
 
 
 def local_transport(request: Request):
@@ -29,10 +30,6 @@ def local_transport(request: Request):
 
 router = APIRouter(prefix="/me", tags=["personal-storage"],
                    dependencies=[Depends(enforce_allowed_origin), Depends(local_transport)])
-
-
-def utcnow():
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class SaveRequest(BaseModel):

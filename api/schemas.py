@@ -3,62 +3,10 @@ Pydantic schemas for request/response validation.
 """
 
 from pydantic import BaseModel, Field, field_validator, model_validator
-from typing import Optional, List, Dict, Any, Literal
+from typing import Optional, List, Literal
 from datetime import datetime
 
-
-# ============================================================================
-# Video Schemas
-# ============================================================================
-
-class VideoBase(BaseModel):
-    """Base video schema."""
-    title: str
-    source_url: str
-    duration_seconds: Optional[int] = None
-    duration_formatted: Optional[str] = None
-    total_keyframes: Optional[int] = None
-    subject: Optional[str] = None
-    thumbnail_url: Optional[str] = None
-
-
-class VideoCreate(VideoBase):
-    """Schema for creating a video."""
-    pass
-
-
-class VideoResponse(VideoBase):
-    """Schema for video response."""
-    id: str
-    date_processed: datetime
-
-    class Config:
-        from_attributes = True
-
-
-# ============================================================================
-# Transcript Schemas
-# ============================================================================
-
-class TranscriptBase(BaseModel):
-    """Base transcript schema."""
-    start_time: float
-    end_time: float
-    text: str
-
-
-class TranscriptCreate(TranscriptBase):
-    """Schema for creating a transcript segment."""
-    video_id: str
-
-
-class TranscriptResponse(TranscriptBase):
-    """Schema for transcript response."""
-    id: int
-    video_id: str
-
-    class Config:
-        from_attributes = True
+from common.output_modes import OutputMode
 
 
 # ============================================================================
@@ -83,11 +31,6 @@ class InterventionBase(BaseModel):
     is_bookmarked: bool = False
 
 
-class InterventionCreate(InterventionBase):
-    """Schema for creating an intervention."""
-    video_id: str
-
-
 class InterventionResponse(InterventionBase):
     """Schema for intervention response."""
     id: str
@@ -102,35 +45,11 @@ class InterventionResponse(InterventionBase):
 # API Request/Response Schemas
 # ============================================================================
 
-# Explanation schemas (for future Endpoint 3 implementation)
-class ExplanationBase(BaseModel):
-    """Base explanation schema."""
-    text_explanation: str
-    audio_file_path: Optional[str] = None
-    output_mode: str = "explanatory"
-
-
-class ExplanationCreate(ExplanationBase):
-    """Schema for creating an explanation."""
-    intervention_id: str
-    vlm_snapshot: Optional[Dict[str, Any]] = None
-
-
-class ExplanationResponse(ExplanationBase):
-    """Schema for explanation response."""
-    id: int
-    intervention_id: str
-    vlm_snapshot: Optional[Dict[str, Any]] = None
-    created_at: datetime
-
-    class Config:
-        from_attributes = True
-
 class GenerateExplanationRequest(BaseModel):
     """Request schema for generating explanation for intervention."""
     video_id: str = Field(..., description="YouTube video ID (for validation and path construction)")
     intervention_id: str
-    output_mode: Literal["brief", "explanatory", "detailed"] = Field(
+    output_mode: OutputMode = Field(
         default="explanatory",
         description="Output mode: brief, explanatory, detailed",
     )
@@ -152,7 +71,7 @@ class GenerateExplanationResponse(BaseModel):
 class ProcessVideoRequest(BaseModel):
     """Request schema for processing a video."""
     youtube_url: str = Field(..., description="YouTube video URL")
-    output_mode: Literal["brief", "explanatory", "detailed"] = Field(
+    output_mode: OutputMode = Field(
         default="explanatory",
         description="Explanation mode to prepare after detection is persisted",
     )
@@ -209,7 +128,7 @@ class ProcessingJobResponse(BaseModel):
     status: ProcessingJobStatus
     stage: ProcessingJobStage
     attempt_count: int
-    requested_modes: List[Literal["brief", "explanatory", "detailed"]] = Field(
+    requested_modes: List[OutputMode] = Field(
         default_factory=list
     )
     joined_existing: bool = False
@@ -240,14 +159,14 @@ class ExplanationPreparationItem(BaseModel):
 
 class ExplanationPreparationStatusResponse(BaseModel):
     video_id: str
-    output_mode: Literal["brief", "explanatory", "detailed"]
+    output_mode: OutputMode
     items: List[ExplanationPreparationItem]
 
 
 class ExplanationRetryResponse(BaseModel):
     video_id: str
     intervention_id: str
-    output_mode: Literal["brief", "explanatory", "detailed"]
+    output_mode: OutputMode
     status: PreparationStatus
     error_code: Optional[str] = None
     attempt_count: int

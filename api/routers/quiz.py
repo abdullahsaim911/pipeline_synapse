@@ -19,17 +19,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from api.database import get_db
+from api.dependencies import get_data_dir
+from api.errors import llm_transient_error
 from api.models import Video
-from api.routers.video import get_data_dir
 from api.security import enforce_allowed_origin
-from llm_interface.providers import (
-    LLMConfigurationError,
-    LLMConnectionError,
-    LLMProviderError,
-    LLMRateLimitError,
-    LLMTimeoutError,
-    LLMUnavailableError,
-)
+from llm_interface.providers import LLMConfigurationError, LLMProviderError
 from qa.transcript import load_transcript
 from quiz.config import quiz_enabled
 from quiz.schemas import QuizRequest, QuizResponse
@@ -58,12 +52,9 @@ def require_quiz_enabled() -> None:
 
 def _llm_http_error(exc: LLMProviderError) -> HTTPException:
     """Provider failure -> HTTP error, without provider details."""
-    if isinstance(exc, LLMRateLimitError):
-        return HTTPException(status_code=429, detail="The AI service is busy or over its quota. Please try again shortly.")
-    if isinstance(exc, LLMTimeoutError):
-        return HTTPException(status_code=504, detail="The AI service took too long to respond. Please try again.")
-    if isinstance(exc, (LLMConnectionError, LLMUnavailableError)):
-        return HTTPException(status_code=503, detail="The AI service is temporarily unavailable. Please try again.")
+    transient = llm_transient_error(exc)
+    if transient is not None:
+        return transient
     if isinstance(exc, LLMConfigurationError):
         return HTTPException(status_code=500, detail="Quiz generation is not configured on this server.")
     return HTTPException(status_code=500, detail="Could not create the quiz.")
