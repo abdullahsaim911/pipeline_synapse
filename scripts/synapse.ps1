@@ -2,6 +2,10 @@ param(
     [ValidateSet("start", "status", "stop", "setup")]
     [string]$Command = "start",
     [string]$Python311 = "",
+    # setup only: which PyTorch build to install. "auto" picks CUDA when an NVIDIA driver (nvidia-smi)
+    # is present, otherwise the CPU build, which is far smaller (no 2.35 GB CUDA download).
+    [ValidateSet("auto", "cpu", "cuda")]
+    [string]$Device = "auto",
     [switch]$RequireSignIn,
     [switch]$NoLogWindow
 )
@@ -226,7 +230,11 @@ if ($Command -eq "setup") {
     $env:TEMP = $setupTemp
     $env:TMP = $setupTemp
     $env:PIP_CACHE_DIR = $setupCache
-    Ensure-CudaTorchWheel $wheelhouse
+    if ($Device -eq "auto") {
+        $Device = if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) { "cuda" } else { "cpu" }
+    }
+    Write-Host "Installing the $Device build of PyTorch (override with -Device cpu or -Device cuda)."
+    if ($Device -eq "cuda") { Ensure-CudaTorchWheel $wheelhouse }
     foreach ($name in @("api", "voice", "pipeline")) {
         $target = Join-Path $RuntimeRoot $name
         $readyMarker = Join-Path $target ".ready"
@@ -237,16 +245,24 @@ if ($Command -eq "setup") {
         }
         & "$target\Scripts\python.exe" -m pip install --upgrade pip
         Assert-NativeSuccess "Updating pip in the $name runtime"
-        if ($name -in @("api", "pipeline")) {
+        if ($Device -eq "cuda" -and $name -in @("api", "pipeline")) {
             $cudaWheel = Join-Path $wheelhouse "torch-2.6.0+cu124-cp311-cp311-win_amd64.whl"
             & "$target\Scripts\python.exe" -m pip install --no-index --no-deps $cudaWheel
             Assert-NativeSuccess "Installing the pinned CUDA runtime in the $name runtime"
         }
+        $lockFile = Join-Path $RepoRoot "requirements\runtime-$name.lock"
+        if ($Device -eq "cpu" -and $name -in @("api", "pipeline")) {
+            # Same pins, CPU wheels: torch 2.6.0+cpu / torchvision 0.21.0+cpu from the CPU index.
+            $cpuLock = Join-Path $setupTemp "runtime-$name.cpu.lock"
+            (Get-Content -LiteralPath $lockFile -Raw).Replace("download.pytorch.org/whl/cu124", "download.pytorch.org/whl/cpu").Replace("+cu124", "+cpu") |
+                Set-Content -LiteralPath $cpuLock -Encoding ascii
+            $lockFile = $cpuLock
+        }
         $installArgs = @(
             "-m", "pip", "install", "--resume-retries", "30",
-            "-r", (Join-Path $RepoRoot "requirements\runtime-$name.lock")
+            "-r", $lockFile
         )
-        if ($name -in @("api", "pipeline")) {
+        if ($Device -eq "cuda" -and $name -in @("api", "pipeline")) {
             $installArgs += @("--find-links", $wheelhouse)
         }
         & "$target\Scripts\python.exe" @installArgs
