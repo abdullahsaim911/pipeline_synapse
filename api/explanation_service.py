@@ -21,6 +21,7 @@ from typing import Any, Callable, Optional
 
 from sqlalchemy.orm import Session
 
+from api.explanation_events import notify_explanation_committed
 from api.models import Explanation, ExplanationPreparation, Intervention, Video
 from category_normalization import prompt_category_for
 from synthesizer import VisualEvidenceUnavailableError
@@ -498,16 +499,9 @@ def generate_explanation_from_evidence(
                 "explanation_persistence", "committed",
                 started_at=persistence_started, explanation_id=row.id,
             )
-            from api.personal_storage import capture_subscribers
-            try:
-                capture_subscribers(db, row)
-                db.commit()
-            except Exception as error:
-                # A personal storage failure must not turn completed inference
-                # into a failed preparation. Collection reads retry preservation
-                # and report storage failures to the learner.
-                db.rollback()
-                trace_stage("personal_snapshot", "failed", error_type=type(error).__name__)
+            # Listeners (e.g. personal storage) run in this session; their
+            # failures are rolled back and never fail the explanation.
+            notify_explanation_committed(db, row)
             return _artifact(row)
 
 

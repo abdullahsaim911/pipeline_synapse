@@ -10,6 +10,7 @@ from datetime import timezone
 from sqlalchemy.exc import IntegrityError
 
 from api.database import PROJECT_ROOT
+from api.explanation_events import on_explanation_committed
 from common.errors import ServiceError
 from api.models import (Explanation, ExplanationPreparation, Intervention, LibraryItem, MediaDeletion,
                         SavedExplanation, Video)
@@ -138,6 +139,12 @@ def capture_subscribers(db, explanation):
     if point and point.origin != "manual":
         for item in db.query(LibraryItem).filter_by(video_id=point.video_id).all():
             snapshot(db, explanation, item.user_id, committed_generation=True)
+
+
+
+# Copy each newly committed explanation into subscribers' Libraries. The
+# lambda looks capture_subscribers up at call time, so it can be patched.
+on_explanation_committed("personal_snapshot", lambda db, row: capture_subscribers(db, row))
 
 
 def explanation_response(row):
