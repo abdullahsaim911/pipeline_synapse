@@ -34,6 +34,7 @@ try:
     from sqlalchemy.pool import StaticPool
     from api import models
     from api.database import Base, get_db
+    from api.routers import ask as ask_module
     from api.routers import video as video_module
     from api.schemas import AskResponse, AskSource
     from api.security import DEFAULT_ORIGINS, ORIGINS_ENV_VAR, configure_cors, get_allowed_origins
@@ -351,7 +352,7 @@ class AskEndpointTests(unittest.TestCase):
         """No override of the service: the real wiring must fail cleanly without a key."""
         self.app.dependency_overrides.pop(video_module.get_ask_service)
         with mock.patch.dict(os.environ, {}, clear=True), \
-                mock.patch.object(video_module, "_ask_service", None):
+                mock.patch.object(ask_module, "_ask_service", None):
             response = self.ask()
         self.assertEqual(response.status_code, 500)
         self.assertEqual(response.json()["detail"], "Question answering is not configured on this server.")
@@ -362,7 +363,7 @@ class AskEndpointTests(unittest.TestCase):
             db.add(models.Video(id="CCCCCCCCCCC", title="C", source_url="http://x"))
             db.commit()
         with mock.patch.dict(os.environ, {}, clear=True), \
-                mock.patch.object(video_module, "_ask_service", None):
+                mock.patch.object(ask_module, "_ask_service", None):
             response = self.ask(video_id="CCCCCCCCCCC")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "insufficient_context")
@@ -413,7 +414,7 @@ class AskEndpointTests(unittest.TestCase):
                 db.close()
 
         self.app.dependency_overrides[get_db] = broken_db
-        with self.assertLogs("api.routers.video", level="ERROR"):
+        with self.assertLogs("api.routers.ask", level="ERROR"):
             response = self.ask(video_id=VIDEO_B, question="What do mitochondria produce?")
         self.assertEqual(response.status_code, 500)
         self.assertEqual(response.json()["detail"], "Could not answer the question.")

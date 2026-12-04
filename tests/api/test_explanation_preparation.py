@@ -22,6 +22,7 @@ from api.explanation_preparation import (
     PreparationRetryExhaustedError,
 )
 from api.models import Explanation, ExplanationPreparation, Intervention, Transcript, Video
+from api import dependencies
 from api.routers import video as video_module
 
 
@@ -265,7 +266,7 @@ class ExplanationPreparationTests(unittest.TestCase):
 
         app.dependency_overrides[get_db] = test_db
         app.dependency_overrides[video_module.get_data_dir] = lambda: str(self.data_dir)
-        with mock.patch.object(video_module, "get_orchestrator", return_value=orchestrator):
+        with mock.patch.object(dependencies, "get_orchestrator", return_value=orchestrator):
             with TestClient(app) as client:
                 payload = {
                     "video_id": VIDEO_ID,
@@ -353,8 +354,8 @@ class ProcessSchedulingTests(unittest.TestCase):
                 yield db
 
         app.dependency_overrides[get_db] = test_db
-        with mock.patch.object(video_module, "get_orchestrator", return_value=detector), \
-             mock.patch.object(video_module, "require_processing_headroom"):
+        with mock.patch.object(dependencies, "get_orchestrator", return_value=detector), \
+             mock.patch.object(dependencies, "require_processing_headroom"):
             with TestClient(app) as client:
                 before = time.monotonic()
                 response = client.post("/video/process", json={
@@ -412,7 +413,7 @@ class ProcessSchedulingTests(unittest.TestCase):
                 yield db
 
         app.dependency_overrides[get_db] = test_db
-        with mock.patch.object(video_module, "get_orchestrator", return_value=detector):
+        with mock.patch.object(dependencies, "get_orchestrator", return_value=detector):
             with TestClient(app) as client:
                 response = client.post("/video/process", json={
                     "youtube_url": VIDEO_URL,

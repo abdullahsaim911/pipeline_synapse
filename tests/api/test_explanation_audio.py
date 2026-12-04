@@ -13,6 +13,7 @@ from sqlalchemy.orm import sessionmaker
 
 from api.database import Base, get_db
 from api.models import Explanation, Intervention, Video
+from api import dependencies
 from api.routers import video as video_module
 
 
@@ -133,7 +134,7 @@ class ExplanationAudioTests(unittest.TestCase):
         write_manifest(audio, generation_manifest("Readable explanation text.", audio))
         self.add_explanation(audio)
 
-        with mock.patch.object(video_module, "get_orchestrator") as get_orchestrator:
+        with mock.patch.object(dependencies, "get_orchestrator") as get_orchestrator:
             response = self.client.post("/video/intervention/explain", json={
                 "video_id": VIDEO_ID,
                 "intervention_id": INTERVENTION_ID,
@@ -152,7 +153,7 @@ class ExplanationAudioTests(unittest.TestCase):
         get_orchestrator.assert_not_called()
 
     def test_unknown_mode_is_rejected_without_generation(self):
-        with mock.patch.object(video_module, "get_orchestrator") as get_orchestrator:
+        with mock.patch.object(dependencies, "get_orchestrator") as get_orchestrator:
             response = self.client.post("/video/intervention/explain", json={
                 "video_id": VIDEO_ID,
                 "intervention_id": INTERVENTION_ID,

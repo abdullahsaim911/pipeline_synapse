@@ -15,6 +15,7 @@ try:
     from sqlalchemy.pool import StaticPool
     from api import models
     from api.database import Base, get_db
+    from api.routers import ask as ask_module
     from api.routers import video as video_module
     from api.security import ORIGINS_ENV_VAR, configure_cors
     from qa.faithfulness import GATE_MESSAGE, FaithfulnessConfig, FaithfulnessResult, apply_faithfulness_gate
@@ -60,10 +61,10 @@ class AskEndpointGateTests(unittest.TestCase):
             os.environ.pop(name, None)
 
         # The gate and the service are cached at module level; restore them so tests cannot leak into each other.
-        saved = (video_module._answer_gate, video_module._answer_gate_built, video_module._ask_service)
-        self.addCleanup(lambda: (setattr(video_module, "_answer_gate", saved[0]), setattr(video_module, "_answer_gate_built", saved[1]),
-                                 setattr(video_module, "_ask_service", saved[2])))
-        video_module._answer_gate, video_module._answer_gate_built, video_module._ask_service = None, False, None
+        saved = (ask_module._answer_gate, ask_module._answer_gate_built, ask_module._ask_service)
+        self.addCleanup(lambda: (setattr(ask_module, "_answer_gate", saved[0]), setattr(ask_module, "_answer_gate_built", saved[1]),
+                                 setattr(ask_module, "_ask_service", saved[2])))
+        ask_module._answer_gate, ask_module._answer_gate_built, ask_module._ask_service = None, False, None
 
         self.provider = FakeProvider(reply=FAITHFUL)
         self.service = AskService(provider=self.provider)
@@ -156,7 +157,7 @@ class AskEndpointGateTests(unittest.TestCase):
         self.assertIsNone(self._real_service()._evidence_selector)
 
     def _real_service(self):
-        video_module._ask_service = None
+        ask_module._ask_service = None
         return video_module.get_ask_service()
 
     def test_hybrid_flag_builds_a_lazy_selector_into_the_service(self):

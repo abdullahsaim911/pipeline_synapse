@@ -1,0 +1,20 @@
+{
+  "environment": {
+    "fastapi": "0.143.0",
+    "pydantic": "2.12.5"
+  },
+  "value": [
+    [
+      "GET /video/meta/{video_id}",
+      "GET /video/{video_id}/interventions"
+    ],
+    [
+      "GET /video/processing-jobs/{job_id}",
+      "GET /video/{video_id}/interventions"
+    ],
+    [
+      "POST /video/processing-jobs/{job_id}/cancel",
+      "POST /video/{video_id}/explanations/cancel"
+    ]
+  ]
+}

@@ -470,10 +470,26 @@ class QuizEndpointTests(unittest.TestCase):
         self.assertIn(response.status_code, (200,))
         self.assertEqual(set(response.json()), {"status", "scope", "answer_text", "sources"})
 
+    @staticmethod
+    def _paths(router):
+        """Route paths, including routes of routers included into this one.
+
+        Older FastAPI copies included routes into ``router.routes``; FastAPI
+        0.14x keeps them nested, which the video router now uses.
+        """
+        paths = set()
+        for route in router.routes:
+            if hasattr(route, "original_router") and hasattr(route, "include_context"):
+                prefix = route.include_context.prefix or ""
+                paths |= {prefix + path for path in QuizEndpointTests._paths(route.original_router)}
+            else:
+                paths.add(route.path)
+        return paths
+
     def test_the_quiz_route_lives_on_its_own_router(self):
-        self.assertNotIn("/video/quiz", {r.path for r in video_module.router.routes})
-        self.assertIn("/video/ask", {r.path for r in video_module.router.routes})
-        self.assertEqual({r.path for r in quiz_module.router.routes}, {"/video/quiz"})
+        self.assertNotIn("/video/quiz", self._paths(video_module.router))
+        self.assertIn("/video/ask", self._paths(video_module.router))
+        self.assertEqual(self._paths(quiz_module.router), {"/video/quiz"})
 
 
 if __name__ == "__main__":

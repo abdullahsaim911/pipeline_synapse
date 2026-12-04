@@ -110,6 +110,38 @@ def route_table() -> list[dict[str, Any]]:
     return sorted(rows, key=lambda row: (row["path"], row["methods"], row["name"] or ""))
 
 
+def _can_match_same_url(a: str, b: str) -> bool:
+    left, right = a.strip("/").split("/"), b.strip("/").split("/")
+    return len(left) == len(right) and all(
+        x == y or x.startswith("{") or y.startswith("{") for x, y in zip(left, right)
+    )
+
+
+def route_precedence() -> list[list[str]]:
+    """For routes that can match the same URL, which one Starlette tries first.
+
+    The other snapshots are sorted, so they cannot see a change in include
+    order; this one records it, e.g. GET /video/processing-jobs/{job_id} must
+    stay ahead of GET /video/{video_id}/interventions.
+    """
+    ordered = [
+        f"{method} {path}"
+        for path, route, _ in _walk(app.routes) if isinstance(route, APIRoute)
+        for method in sorted(route.methods or ())
+    ]
+    pairs = []
+    for index, earlier in enumerate(ordered):
+        for later in ordered[index + 1:]:
+            (m1, p1), (m2, p2) = earlier.split(" ", 1), later.split(" ", 1)
+            if m1 == m2 and p1 != p2 and _can_match_same_url(p1, p2):
+                pairs.append([earlier, later])
+    return sorted(pairs)
+
+
+def test_route_precedence_is_unchanged():
+    assert_matches_snapshot("api_route_precedence", route_precedence(), environment=ENVIRONMENT)
+
+
 def test_route_walk_reaches_every_mounted_router():
     missing = SENTINEL_PATHS - {row["path"] for row in route_table()}
     assert not missing, f"route table is missing {sorted(missing)}; FastAPI routing internals may have changed"

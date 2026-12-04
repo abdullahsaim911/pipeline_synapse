@@ -14,6 +14,7 @@ from sqlalchemy.orm import sessionmaker
 
 from api.database import Base, get_db
 from api.models import Explanation, Intervention, Transcript, Video
+from api import dependencies
 from api.routers import video as video_module
 from qa.transcript import load_transcript
 
@@ -52,7 +53,7 @@ class VideoPersistenceTests(unittest.TestCase):
     def setUp(self):
         # Provider work is fake here; host RAM pressure from an unrelated live
         # evaluation must not change a database-persistence test's admission.
-        headroom = mock.patch.object(video_module, "require_processing_headroom")
+        headroom = mock.patch.object(dependencies, "require_processing_headroom")
         headroom.start()
         self.addCleanup(headroom.stop)
         self.temp = tempfile.TemporaryDirectory()
@@ -98,7 +99,7 @@ class VideoPersistenceTests(unittest.TestCase):
 
         app.dependency_overrides[get_db] = test_db
         self.patch = mock.patch.object(
-            video_module, "get_orchestrator", return_value=self.orchestrator
+            dependencies, "get_orchestrator", return_value=self.orchestrator
         )
         self.patch.start()
         self.addCleanup(self.patch.stop)
@@ -192,7 +193,7 @@ class VideoPersistenceTests(unittest.TestCase):
 
     def test_persistence_failure_rolls_back_every_required_record(self):
         self.result["transcript"]["entries"][1]["text"] = None
-        with self.assertLogs("api.routers.video", level="ERROR"):
+        with self.assertLogs("api.routers.processing_jobs", level="ERROR"):
             response = self.process()
 
         self.assertEqual(response.status_code, 500, response.text)
