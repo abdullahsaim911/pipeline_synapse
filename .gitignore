@@ -146,6 +146,8 @@ data/
 /backups/
 
 !docs/tts-streaming.md
+!docs/archive/
+!docs/archive/legacy_baseline_prompts.md
 !docs/synapse-screen-reader-and-voice-guide-hi.md
 !docs/synapse-screen-reader-and-voice-guide-en.md
 
