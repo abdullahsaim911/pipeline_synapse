@@ -11,6 +11,8 @@ from __future__ import annotations
 import atexit
 import logging
 import os
+import shutil
+import subprocess
 import threading
 import time
 from typing import Any, Callable, Optional
@@ -236,3 +238,124 @@ def shutdown_shared_ollama() -> None:
         service = _shared
     if service is not None:
         service.shutdown()
+
+
+# ============================================================================
+# Ollama process management (moved from orchestrator.py)
+# ============================================================================
+
+OLLAMA_PATH_ENV_VAR = "SYNAPSE_OLLAMA_PATH"
+
+
+def resolve_ollama_executable() -> str:
+    """Resolve Ollama without requiring its install directory on ``PATH``.
+
+    An explicit configuration is authoritative: a bad ``SYNAPSE_OLLAMA_PATH``
+    fails clearly instead of silently selecting a different installation.
+    Otherwise use normal command discovery, followed by Ollama's standard
+    per-user Windows install locations.
+    """
+    configured = os.environ.get(OLLAMA_PATH_ENV_VAR, "").strip().strip('"')
+    if configured:
+        configured = os.path.abspath(os.path.expanduser(os.path.expandvars(configured)))
+        if os.path.isfile(configured):
+            return configured
+        raise RuntimeError(
+            f"{OLLAMA_PATH_ENV_VAR} does not point to an Ollama executable: "
+            f"{configured}"
+        )
+
+    discovered = shutil.which("ollama")
+    if discovered:
+        return discovered
+
+    if os.name == "nt":
+        local_app_data = os.environ.get("LOCALAPPDATA", "").strip()
+        program_files = os.environ.get("ProgramFiles", "").strip()
+        candidates = []
+        if local_app_data:
+            candidates.extend([
+                os.path.join(local_app_data, "Programs", "Ollama", "ollama.exe"),
+                os.path.join(local_app_data, "Ollama", "ollama.exe"),
+            ])
+        if program_files:
+            candidates.append(os.path.join(program_files, "Ollama", "ollama.exe"))
+        for candidate in candidates:
+            if os.path.isfile(candidate):
+                return candidate
+
+    raise RuntimeError(
+        "Ollama executable was not found. Set SYNAPSE_OLLAMA_PATH to the full "
+        "executable path or install Ollama with: winget install Ollama.Ollama"
+    )
+
+
+def start_ollama():
+    """
+    Start an Ollama server owned by this backend.
+
+    Returns:
+        subprocess.Popen: Ollama process handle
+    """
+    logger.debug("[Ollama] Starting Ollama server...")
+    try:
+        executable = resolve_ollama_executable()
+        process = subprocess.Popen(
+            [executable, "serve"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
+        )
+        logger.debug("[Ollama] Server started (PID: {})".format(process.pid))
+        return process
+    except RuntimeError:
+        raise
+    except FileNotFoundError as e:
+        raise RuntimeError(f"Resolved Ollama executable could not be started: {e}") from e
+    except Exception as e:
+        raise RuntimeError(f"Failed to start Ollama: {e}")
+
+
+def stop_ollama(process):
+    """
+    Stop an Ollama server this backend started, including its model runners.
+
+    Only the given process tree is touched, so an Ollama started independently
+    by the user keeps running.
+
+    Args:
+        process: subprocess.Popen handle from start_ollama()
+    """
+    if process is None:
+        return
+
+    logger.debug("[Ollama] Stopping Ollama server (PID: {})...".format(process.pid))
+
+    try:
+        if os.name == 'nt':
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL
+            )
+        else:
+            process.terminate()
+        try:
+            process.wait(timeout=5)
+            logger.debug("[Ollama] Server stopped")
+        except subprocess.TimeoutExpired:
+            logger.debug("[Ollama] Force killing server...")
+            process.kill()
+            process.wait()
+            logger.debug("[Ollama] Server killed")
+
+    except Exception as e:
+        logger.debug(f"[Ollama] Error stopping server: {e}")
+
+
+def get_ollama_service() -> OllamaService:
+    """Return the process-wide Ollama service."""
+    return shared_ollama_service(
+        start=lambda: start_ollama(),
+        stop=lambda process: stop_ollama(process),
+    )

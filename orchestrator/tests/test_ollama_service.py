@@ -117,14 +117,12 @@ def test_losing_a_port_race_does_not_claim_ownership(monkeypatch):
 
 
 def test_stop_ollama_targets_only_its_own_process_tree(monkeypatch):
-    from orchestrator import orchestrator
-
     commands = []
-    monkeypatch.setattr(orchestrator.os, "name", "nt")
+    monkeypatch.setattr(ollama_service.os, "name", "nt")
     monkeypatch.setattr(
-        orchestrator.subprocess, "run", lambda command, **kwargs: commands.append(command)
+        ollama_service.subprocess, "run", lambda command, **kwargs: commands.append(command)
     )
-    orchestrator.stop_ollama(SimpleNamespace(pid=4321, wait=lambda timeout: 0))
+    ollama_service.stop_ollama(SimpleNamespace(pid=4321, wait=lambda timeout: 0))
     assert commands == [["taskkill", "/F", "/T", "/PID", "4321"]]
 
 

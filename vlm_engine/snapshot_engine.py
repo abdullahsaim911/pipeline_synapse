@@ -46,11 +46,6 @@ from vlm_interface import (
 logger = logging.getLogger(__name__)
 
 
-def print(*values, **_kwargs):  # noqa: A001
-    """Keep legacy VLM diagnostics available only at DEBUG level."""
-    logger.debug(" ".join(str(value) for value in values))
-
-
 class SnapshotEngine:
     """
     VLM Engine for analyzing STEM lecture frames.
@@ -131,7 +126,7 @@ class SnapshotEngine:
 
         if self.provider == PROVIDER_MODAL:
             from vlm_interface.modal_vlm_interface import ModalVLMInterface
-            print("[Snapshot Engine] Initializing remote Modal VLM backend...")
+            logger.debug("[Snapshot Engine] Initializing remote Modal VLM backend...")
             configured_tokens = max_tokens
             if configured_tokens is None:
                 configured_tokens = int(
@@ -159,11 +154,11 @@ class SnapshotEngine:
             self.model_name = self.vlm_interface.model_name
             self.model_path = "modal"
             self.use_gguf = False
-            print(f"[Snapshot Engine] VLM Engine initialized (Modal: {self.model_name})")
+            logger.debug(f"[Snapshot Engine] VLM Engine initialized (Modal: {self.model_name})")
             return
 
         # Local provider initialization (lazy imports)
-        print("[Snapshot Engine] Initializing local VLM backend...")
+        logger.debug("[Snapshot Engine] Initializing local VLM backend...")
         try:
             from .gguf_vlm_engine import GGUFVLMEngine, GGUFVLMDetectionError
             gguf_available = True
@@ -183,7 +178,7 @@ class SnapshotEngine:
                 mmproj_path = os.path.join(model_path, "mmproj-Qwen2-VL-7B-Instruct-f16.gguf")
 
                 if os.path.exists(gguf_model_path) and os.path.exists(mmproj_path):
-                    print("[Snapshot Engine] Using GGUF backend")
+                    logger.debug("[Snapshot Engine] Using GGUF backend")
                     self.vlm_interface = GGUFVLMEngine(
                         model_path=gguf_model_path,
                         mmproj_path=mmproj_path,
@@ -191,14 +186,14 @@ class SnapshotEngine:
                         n_ctx=n_ctx,
                         n_threads=n_threads
                     )
-                    print("[Snapshot Engine] VLM Engine initialized (GGUF)")
+                    logger.debug("[Snapshot Engine] VLM Engine initialized (GGUF)")
                     return
                 else:
-                    print("[Snapshot Engine] GGUF files not found, falling back to transformers")
+                    logger.debug("[Snapshot Engine] GGUF files not found, falling back to transformers")
                     raise FileNotFoundError("GGUF files not found")
             except Exception as e:
-                print(f"[Snapshot Engine] 7B GGUF initialization failed: {e}")
-                print("[Snapshot Engine] Falling back to 2B GGUF backend")
+                logger.debug(f"[Snapshot Engine] 7B GGUF initialization failed: {e}")
+                logger.debug("[Snapshot Engine] Falling back to 2B GGUF backend")
 
                 fallback_dir = os.path.normpath(os.path.join(
                     os.path.dirname(model_path), "Qwen2-VL-2B-Instruct-GGUF"
@@ -216,19 +211,19 @@ class SnapshotEngine:
                             n_threads=n_threads
                         )
                         self.model_name = fallback_dir
-                        print("[Snapshot Engine] VLM Engine initialized (2B GGUF fallback)")
+                        logger.debug("[Snapshot Engine] VLM Engine initialized (2B GGUF fallback)")
                         return
                     else:
-                        print(f"[Snapshot Engine] 2B GGUF files not found at {fallback_dir}")
+                        logger.debug(f"[Snapshot Engine] 2B GGUF files not found at {fallback_dir}")
                 except Exception as fallback_e:
-                    print(f"[Snapshot Engine] 2B GGUF fallback also failed: {fallback_e}")
+                    logger.debug(f"[Snapshot Engine] 2B GGUF fallback also failed: {fallback_e}")
 
                 raise RuntimeError("Both 7B and 2B GGUF backends failed to initialize")
 
         # Transformers backend fallback for local provider
         from vlm_interface import Qwen2VLInterface
-        print(f"[Snapshot Engine] 4-bit quantization: {use_4bit}")
-        print(f"[Snapshot Engine] Flash Attention 2: {use_flash_attention}")
+        logger.debug(f"[Snapshot Engine] 4-bit quantization: {use_4bit}")
+        logger.debug(f"[Snapshot Engine] Flash Attention 2: {use_flash_attention}")
         self.vlm_interface = Qwen2VLInterface(
             model_name=model_path,
             device_map=device_map,
@@ -327,7 +322,7 @@ direction and honest status. Output only the single JSON object defined above.
             try:
                 result = json.loads(repaired)
             except json.JSONDecodeError as exc:
-                print(
+                logger.debug(
                     f"[Snapshot Engine] Failed to parse JSON: {exc} "
                     f"(output length {len(text)} characters)"
                 )
@@ -830,7 +825,7 @@ direction and honest status. Output only the single JSON object defined above.
             result = self._parse_json_response(response.text)
         except Exception as exc:
             error_desc = f"{type(exc).__name__}: {exc}"
-            print(f"[Snapshot Engine] Frame analysis failed for {frame_path}: {error_desc}")
+            logger.debug(f"[Snapshot Engine] Frame analysis failed for {frame_path}: {error_desc}")
             if self.provider == PROVIDER_MODAL:
                 # In Modal mode: NEVER fall back to local VLM!
                 failed = self._create_failed_snapshot(error_desc, primary_type)
@@ -862,7 +857,7 @@ direction and honest status. Output only the single JSON object defined above.
         if text_length > 0 and (illegible_count / text_length) > 0.2:
             if primary_type.lower() in ["equation", "handwritten_notes"]:
                 result["missing_elements"] = "OCR fallback required"
-                print(f"[Snapshot Engine] High [ILLEGIBLE] content detected for {primary_type}")
+                logger.debug(f"[Snapshot Engine] High [ILLEGIBLE] content detected for {primary_type}")
 
         attached = self._attach_visual_evidence(
             result,
@@ -892,7 +887,7 @@ direction and honest status. Output only the single JSON object defined above.
 
         Releases GPU memory and deletes model references.
         """
-        print("[Snapshot Engine] Cleaning up...")
+        logger.debug("[Snapshot Engine] Cleaning up...")
         if hasattr(self, "vlm_interface") and self.vlm_interface is not None:
             self.vlm_interface.cleanup()
-        print("[Snapshot Engine] Cleanup complete")
+        logger.debug("[Snapshot Engine] Cleanup complete")

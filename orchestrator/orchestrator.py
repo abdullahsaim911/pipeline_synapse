@@ -11,17 +11,13 @@ import json
 import logging
 import os
 import shutil
-import subprocess
 import sys
 import time
 import threading
 from datetime import datetime
 from typing import Dict, List, Optional, Any
 
-# Add project root to path for module imports
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if project_root not in sys.path:
-    sys.path.insert(0, project_root)
 
 from synchronizer import Synchronizer, TranscriptEntry, reconcile_visual_evidence
 from vlm_engine import SnapshotEngine
@@ -31,7 +27,15 @@ from explanation_cache import QUALITY_VERSION, fingerprint, cache_is_current, ge
 from synthesizer.configuration import explanation_profile, configured_explanation_provider
 from stage_tracing import current_trace, trace_stage
 from youtube_runtime import extract_youtube_video_id, youtube_runtime_options
-from .ollama_service import OllamaService, shared_ollama_service
+from .ollama_service import (  # re-exported; tests patch get_ollama_service here
+    OLLAMA_PATH_ENV_VAR,
+    OllamaService,
+    get_ollama_service,
+    resolve_ollama_executable,
+    shared_ollama_service,
+    start_ollama,
+    stop_ollama,
+)
 from .gpu_memory_manager import (
     clear_gpu_memory,
     log_memory_state,
@@ -43,11 +47,6 @@ from .gpu_memory_manager import (
 
 
 logger = logging.getLogger(__name__)
-
-
-def print(*values, **_kwargs):  # noqa: A001
-    """Route legacy operational banners to diagnostic logging."""
-    logger.debug(" ".join(str(value) for value in values))
 
 
 def import_module_from_path(module_name: str, file_path: str) -> Any:
@@ -68,126 +67,6 @@ def import_module_from_path(module_name: str, file_path: str) -> Any:
     return module
 
 
-# ============================================================================
-# Ollama Process Management (one shared server, see ollama_service.py)
-# ============================================================================
-
-OLLAMA_PATH_ENV_VAR = "SYNAPSE_OLLAMA_PATH"
-
-
-def resolve_ollama_executable() -> str:
-    """Resolve Ollama without requiring its install directory on ``PATH``.
-
-    An explicit configuration is authoritative: a bad ``SYNAPSE_OLLAMA_PATH``
-    fails clearly instead of silently selecting a different installation.
-    Otherwise use normal command discovery, followed by Ollama's standard
-    per-user Windows install locations.
-    """
-    configured = os.environ.get(OLLAMA_PATH_ENV_VAR, "").strip().strip('"')
-    if configured:
-        configured = os.path.abspath(os.path.expanduser(os.path.expandvars(configured)))
-        if os.path.isfile(configured):
-            return configured
-        raise RuntimeError(
-            f"{OLLAMA_PATH_ENV_VAR} does not point to an Ollama executable: "
-            f"{configured}"
-        )
-
-    discovered = shutil.which("ollama")
-    if discovered:
-        return discovered
-
-    if os.name == "nt":
-        local_app_data = os.environ.get("LOCALAPPDATA", "").strip()
-        program_files = os.environ.get("ProgramFiles", "").strip()
-        candidates = []
-        if local_app_data:
-            candidates.extend([
-                os.path.join(local_app_data, "Programs", "Ollama", "ollama.exe"),
-                os.path.join(local_app_data, "Ollama", "ollama.exe"),
-            ])
-        if program_files:
-            candidates.append(os.path.join(program_files, "Ollama", "ollama.exe"))
-        for candidate in candidates:
-            if os.path.isfile(candidate):
-                return candidate
-
-    raise RuntimeError(
-        "Ollama executable was not found. Set SYNAPSE_OLLAMA_PATH to the full "
-        "executable path or install Ollama with: winget install Ollama.Ollama"
-    )
-
-
-def start_ollama():
-    """
-    Start an Ollama server owned by this backend.
-
-    Returns:
-        subprocess.Popen: Ollama process handle
-    """
-    print("[Ollama] Starting Ollama server...")
-    try:
-        executable = resolve_ollama_executable()
-        process = subprocess.Popen(
-            [executable, "serve"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-        )
-        print("[Ollama] Server started (PID: {})".format(process.pid))
-        return process
-    except RuntimeError:
-        raise
-    except FileNotFoundError as e:
-        raise RuntimeError(f"Resolved Ollama executable could not be started: {e}") from e
-    except Exception as e:
-        raise RuntimeError(f"Failed to start Ollama: {e}")
-
-
-def stop_ollama(process):
-    """
-    Stop an Ollama server this backend started, including its model runners.
-
-    Only the given process tree is touched, so an Ollama started independently
-    by the user keeps running.
-
-    Args:
-        process: subprocess.Popen handle from start_ollama()
-    """
-    if process is None:
-        return
-
-    print("[Ollama] Stopping Ollama server (PID: {})...".format(process.pid))
-
-    try:
-        if os.name == 'nt':
-            subprocess.run(
-                ["taskkill", "/F", "/T", "/PID", str(process.pid)],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL
-            )
-        else:
-            process.terminate()
-        try:
-            process.wait(timeout=5)
-            print("[Ollama] Server stopped")
-        except subprocess.TimeoutExpired:
-            print("[Ollama] Force killing server...")
-            process.kill()
-            process.wait()
-            print("[Ollama] Server killed")
-
-    except Exception as e:
-        print(f"[Ollama] Error stopping server: {e}")
-
-
-def get_ollama_service() -> OllamaService:
-    """Return the process-wide Ollama service."""
-    return shared_ollama_service(
-        start=lambda: start_ollama(),
-        stop=lambda process: stop_ollama(process),
-    )
-
 
 class PipelineOrchestrator:
     """
@@ -205,7 +84,7 @@ class PipelineOrchestrator:
             base_dir: Root directory for data storage (default: data)
         """
         self.base_dir = base_dir
-        print(f"[Orchestrator] Initialized with base_dir: {base_dir}")
+        logger.debug(f"[Orchestrator] Initialized with base_dir: {base_dir}")
 
     @staticmethod
     def _extract_video_id(youtube_url: str) -> str:
@@ -234,7 +113,7 @@ class PipelineOrchestrator:
             Video ID (11 characters)
         """
         video_id = self._extract_video_id(youtube_url)
-        print(f"[Orchestrator] Extracted video ID: {video_id}")
+        logger.debug(f"[Orchestrator] Extracted video ID: {video_id}")
 
         # Create video directory structure
         video_dir = f"{self.base_dir}/{video_id}"
@@ -258,7 +137,7 @@ class PipelineOrchestrator:
         Returns:
             Tuple of (transcript_result, keyframes_result)
         """
-        print("[Orchestrator] Starting parallel extraction...")
+        logger.debug("[Orchestrator] Starting parallel extraction...")
         trace_context = current_trace()
 
         # Results containers
@@ -273,14 +152,14 @@ class PipelineOrchestrator:
             stage_started = time.monotonic()
             trace_stage("transcription", "started", context=trace_context)
             try:
-                print(f"[Orchestrator] Running transcription...")
+                logger.debug(f"[Orchestrator] Running transcription...")
                 from transcription.lifecycle import transcribe
 
                 video_id = self._extract_video_id(youtube_url)
                 transcript_result = transcribe(youtube_url, video_id)
                 transcript_path = os.path.join(video_dir, "transcript.json")
                 self._write_json_atomic(transcript_path, transcript_result)
-                print("[Orchestrator] Audio extraction complete")
+                logger.debug("[Orchestrator] Audio extraction complete")
                 trace_stage(
                     "transcription", "completed", started_at=stage_started,
                     context=trace_context, status="success",
@@ -289,7 +168,7 @@ class PipelineOrchestrator:
 
             except Exception as e:
                 audio_error = e
-                print(f"[Orchestrator] Audio extraction failed: {e}")
+                logger.debug(f"[Orchestrator] Audio extraction failed: {e}")
                 trace_stage(
                     "transcription", "failed", started_at=stage_started,
                     context=trace_context, level=logging.DEBUG,
@@ -301,10 +180,6 @@ class PipelineOrchestrator:
             stage_started = time.monotonic()
             trace_stage("frame_extraction", "started", context=trace_context)
             try:
-                # Import the frame extraction function
-                frame_extraction_pkg_path = os.path.join(project_root, "frame_extraction")
-                if frame_extraction_pkg_path not in sys.path:
-                    sys.path.insert(0, frame_extraction_pkg_path)
                 from frame_extraction.pedagogical_extractor_v2 import extract_pedagogical_keyframes
 
                 # Extract video ID from URL
@@ -317,14 +192,14 @@ class PipelineOrchestrator:
                     verbose=False
                 )
                 keyframes_result = {"keyframes": result}
-                print("[Orchestrator] Video extraction complete")
+                logger.debug("[Orchestrator] Video extraction complete")
                 trace_stage(
                     "frame_extraction", "completed", started_at=stage_started,
                     context=trace_context, status="success", frame_count=len(result),
                 )
             except Exception as e:
                 video_error = e
-                print(f"[Orchestrator] Video extraction failed: {e}")
+                logger.debug(f"[Orchestrator] Video extraction failed: {e}")
                 trace_stage(
                     "frame_extraction", "failed", started_at=stage_started,
                     context=trace_context, level=logging.DEBUG,
@@ -341,11 +216,11 @@ class PipelineOrchestrator:
         audio_thread.join()
         video_thread.join()
 
-        print("[Orchestrator] Parallel extraction complete")
+        logger.debug("[Orchestrator] Parallel extraction complete")
 
         # CRITICAL: Clear GPU memory after Whisper before VLM loads
         # Whisper runs in subprocess and doesn't clean up after exit
-        print("[Orchestrator] Cleaning GPU memory after transcription...")
+        logger.debug("[Orchestrator] Cleaning GPU memory after transcription...")
         clear_gpu_memory()
 
         if video_error is not None or keyframes_result is None:
@@ -364,7 +239,7 @@ class PipelineOrchestrator:
                 from synapse_interaction import Config, detect_interactions
                 out_path = os.path.join(video_dir, "interactions.json")
                 cfg = Config(enable_hand=False)
-                print("[Orchestrator] Detecting visual interactions...")
+                logger.debug("[Orchestrator] Detecting visual interactions...")
                 try:
                     interactions = detect_interactions(
                         youtube_url, out_path, cfg, verbose=True
@@ -386,7 +261,7 @@ class PipelineOrchestrator:
                     interactions = detect_interactions(
                         local_mp4, out_path, cfg, verbose=True
                     )
-                print(
+                logger.debug(
                     f"[Orchestrator] Interaction detection complete: "
                     f"{len(interactions)} events -> {out_path}"
                 )
@@ -396,7 +271,7 @@ class PipelineOrchestrator:
                     interaction_count=len(interactions),
                 )
             except Exception as e:
-                print(f"[Orchestrator] Interaction detection failed: {e}")
+                logger.debug(f"[Orchestrator] Interaction detection failed: {e}")
                 trace_stage(
                     "intervention_detection", "degraded", started_at=detection_started,
                     context=trace_context, level=logging.WARNING,
@@ -415,7 +290,7 @@ class PipelineOrchestrator:
         Returns:
             List of InterventionPoint objects
         """
-        print("[Orchestrator] Synchronizing transcript and keyframes...")
+        logger.debug("[Orchestrator] Synchronizing transcript and keyframes...")
 
         from synchronizer import Synchronizer, TranscriptEntry
 
@@ -435,13 +310,13 @@ class PipelineOrchestrator:
                     transcript_path=f"{video_dir}/transcript.json",
                     keyframes_path=f"{video_dir}/keyframes/keyframes.json"
                 )
-                print(
+                logger.debug(
                     f"[Orchestrator] Fused interactions into M1 points: "
                     f"{before} -> {len(intervention_points)}"
                 )
             except Exception as e:
-                print(f"[Orchestrator] Interaction fusion failed: {e}")
-        print(f"[Orchestrator] Found {len(intervention_points)} suffer points")
+                logger.debug(f"[Orchestrator] Interaction fusion failed: {e}")
+        logger.debug(f"[Orchestrator] Found {len(intervention_points)} suffer points")
 
         return intervention_points
 
@@ -462,7 +337,7 @@ class PipelineOrchestrator:
         Returns:
             Dictionary mapping timestamp → VLM snapshot
         """
-        print("[Orchestrator] Analyzing VLM snapshots (only intervention points)...")
+        logger.debug("[Orchestrator] Analyzing VLM snapshots (only intervention points)...")
 
         from vlm_interface import PROVIDER_ENV_VAR, PROVIDER_MODAL, PROVIDER_LOCAL, VALID_PROVIDERS
         provider = os.environ.get(PROVIDER_ENV_VAR, PROVIDER_MODAL).strip().lower()
@@ -476,7 +351,7 @@ class PipelineOrchestrator:
         used_model = None
 
         if provider == PROVIDER_MODAL:
-            print("[Orchestrator] Using remote Modal VLM backend (SYNAPSE_VLM_PROVIDER=modal)")
+            logger.debug("[Orchestrator] Using remote Modal VLM backend (SYNAPSE_VLM_PROVIDER=modal)")
             vlm_engine = SnapshotEngine(provider=PROVIDER_MODAL)
             used_model = vlm_engine.model_name
 
@@ -503,13 +378,13 @@ class PipelineOrchestrator:
                         )
                         vlm_snapshots[intervention.timestamp] = vlm_data
                         if vlm_data.get("_error"):
-                            print(
+                            logger.debug(
                                 f"[Orchestrator] Warning: Visual accessibility info unavailable "
                                 f"for timestamp {intervention.timestamp}"
                             )
                     except Exception as e:
                         sanitized_err = f"{type(e).__name__}: {e}"
-                        print(
+                        logger.debug(
                             f"[Orchestrator] Error analyzing frame {intervention.frame_path} "
                             f"at timestamp {intervention.timestamp}: {sanitized_err}"
                         )
@@ -517,7 +392,7 @@ class PipelineOrchestrator:
                             sanitized_err, intervention.content_type
                         )
 
-                print(f"[Orchestrator] VLM analysis complete: {len(vlm_snapshots)} snapshots (using {used_model})")
+                logger.debug(f"[Orchestrator] VLM analysis complete: {len(vlm_snapshots)} snapshots (using {used_model})")
             finally:
                 vlm_engine.cleanup()
 
@@ -528,8 +403,8 @@ class PipelineOrchestrator:
         try:
             ensure_gpu_free(5.0)
         except Exception as e:
-            print(f"[Orchestrator] GPU memory check failed: {e}")
-            print("[Orchestrator] Will try with CPU offloading or smaller model")
+            logger.debug(f"[Orchestrator] GPU memory check failed: {e}")
+            logger.debug("[Orchestrator] Will try with CPU offloading or smaller model")
 
         # Model paths with fallback chain
         model_configs = [
@@ -543,7 +418,7 @@ class PipelineOrchestrator:
 
         for config in model_configs:
             try:
-                print(f"[Orchestrator] Attempting to load model: {config['name']}")
+                logger.debug(f"[Orchestrator] Attempting to load model: {config['name']}")
 
                 vlm_engine = SnapshotEngine(
                     model_path=config["path"],
@@ -554,11 +429,11 @@ class PipelineOrchestrator:
                 )
 
                 used_model = config["name"]
-                print(f"[Orchestrator] Successfully loaded: {used_model}")
+                logger.debug(f"[Orchestrator] Successfully loaded: {used_model}")
                 break
 
             except Exception as e:
-                print(f"[Orchestrator] Failed to load {config['name']}: {e}")
+                logger.debug(f"[Orchestrator] Failed to load {config['name']}: {e}")
                 if vlm_engine:
                     try:
                         vlm_engine.cleanup()
@@ -595,14 +470,14 @@ class PipelineOrchestrator:
                 )
                 vlm_snapshots[intervention.timestamp] = vlm_data
 
-            print(f"[Orchestrator] VLM analysis complete: {len(vlm_snapshots)} snapshots (using {used_model})")
+            logger.debug(f"[Orchestrator] VLM analysis complete: {len(vlm_snapshots)} snapshots (using {used_model})")
 
         finally:
             # Cleanup VLM Engine
             vlm_engine.cleanup()
 
             # CRITICAL: Clear GPU memory after local VLM completes
-            print("[Orchestrator] Cleaning GPU memory after VLM...")
+            logger.debug("[Orchestrator] Cleaning GPU memory after VLM...")
             clear_gpu_memory()
 
         return vlm_snapshots
@@ -671,9 +546,9 @@ class PipelineOrchestrator:
         Returns:
             List of segment dictionaries or interventions
         """
-        print(f"[Orchestrator] Synthesizing...")
-        print(f"[Orchestrator] Mode: {'intervention-only' if intervention_only else 'full'}")
-        print(f"[Orchestrator] Output mode: {output_mode}")
+        logger.debug(f"[Orchestrator] Synthesizing...")
+        logger.debug(f"[Orchestrator] Mode: {'intervention-only' if intervention_only else 'full'}")
+        logger.debug(f"[Orchestrator] Output mode: {output_mode}")
 
         # Clear GPU before TTS (if SpeechT5 fallback is used)
         # This prevents SpeechT5 from loading on dirty GPU state
@@ -764,7 +639,7 @@ class PipelineOrchestrator:
                     "vlm_data": None
                 })
 
-        print(f"[Orchestrator] Generated {len(segments)} audio segments")
+        logger.debug(f"[Orchestrator] Generated {len(segments)} audio segments")
 
         return segments
 
@@ -785,7 +660,7 @@ class PipelineOrchestrator:
         Returns:
             Complete manifest dictionary
         """
-        print("[Orchestrator] Creating manifest.json...")
+        logger.debug("[Orchestrator] Creating manifest.json...")
 
         intervention_count = sum(1 for s in segments if s["is_intervention"])
 
@@ -802,7 +677,7 @@ class PipelineOrchestrator:
         with open(manifest_path, "w") as f:
             json.dump(manifest, f, indent=2)
 
-        print(f"[Orchestrator] Manifest saved to: {manifest_path}")
+        logger.debug(f"[Orchestrator] Manifest saved to: {manifest_path}")
 
         return manifest
 
@@ -819,23 +694,19 @@ class PipelineOrchestrator:
         """
         start_time = time.perf_counter()
 
-        print("=" * 60)
-        print(f"SYNAPSE PIPELINE: {output_mode.upper()} MODE")
-        print("=" * 60)
-        print()
+        logger.debug("=" * 60)
+        logger.debug(f"SYNAPSE PIPELINE: {output_mode.upper()} MODE")
+        logger.debug("=" * 60)
 
         # Print system information for diagnostics
         print_system_info()
-        print()
-        print()
 
         # Step 1: Ingest (extract video ID)
         video_id = self._ingest(youtube_url)
         video_dir = f"{self.base_dir}/{video_id}"
 
-        print(f"Processing video ID: {video_id}")
-        print(f"Output directory: {video_dir}")
-        print()
+        logger.debug(f"Processing video ID: {video_id}")
+        logger.debug(f"Output directory: {video_dir}")
 
         # Step 2: Parallel Extraction (Audio + Video)
         transcript_result, keyframes_result = self._execute_parallel_extraction(
@@ -870,16 +741,13 @@ class PipelineOrchestrator:
 
         # Final summary
         total_time = time.perf_counter() - start_time
-        print()
-        print("=" * 60)
-        print("SYNAPSE PIPELINE: Processing complete")
-        print("=" * 60)
-        print(f"Total processing time: {total_time:.2f} seconds")
-        print(f"Total segments: {manifest['total_segments']}")
-        print(f"Intervention points: {manifest['intervention_count']}")
-        print()
-        print(f"Manifest saved to: {video_dir}/manifest.json")
-        print()
+        logger.debug("=" * 60)
+        logger.debug("SYNAPSE PIPELINE: Processing complete")
+        logger.debug("=" * 60)
+        logger.debug(f"Total processing time: {total_time:.2f} seconds")
+        logger.debug(f"Total segments: {manifest['total_segments']}")
+        logger.debug(f"Intervention points: {manifest['intervention_count']}")
+        logger.debug(f"Manifest saved to: {video_dir}/manifest.json")
 
         return manifest
 
@@ -904,10 +772,9 @@ class PipelineOrchestrator:
         """
         start_time = time.perf_counter()
 
-        print("=" * 60)
-        print("DETECTION-ONLY PIPELINE")
-        print("=" * 60)
-        print()
+        logger.debug("=" * 60)
+        logger.debug("DETECTION-ONLY PIPELINE")
+        logger.debug("=" * 60)
 
         try:
             def require_active() -> None:
@@ -919,9 +786,8 @@ class PipelineOrchestrator:
             video_id = self._ingest(youtube_url)
             video_dir = f"{self.base_dir}/{video_id}"
 
-            print(f"Processing video ID: {video_id}")
-            print(f"Output directory: {video_dir}")
-            print()
+            logger.debug(f"Processing video ID: {video_id}")
+            logger.debug(f"Output directory: {video_dir}")
 
             # Step 2: Parallel Extraction (Audio + Video)
             transcript_result, keyframes_result = self._execute_parallel_extraction(
@@ -953,15 +819,13 @@ class PipelineOrchestrator:
 
             total_time = time.perf_counter() - start_time
 
-            print()
-            print("=" * 60)
-            print("DETECTION-ONLY PIPELINE: Complete")
-            print("=" * 60)
-            print(f"Total processing time: {total_time:.2f} seconds")
-            print(f"Total keyframes: {total_keyframes}")
-            print(f"Intervention points detected: {len(intervention_points)}")
-            print(f"Output directory: {video_dir}")
-            print()
+            logger.debug("=" * 60)
+            logger.debug("DETECTION-ONLY PIPELINE: Complete")
+            logger.debug("=" * 60)
+            logger.debug(f"Total processing time: {total_time:.2f} seconds")
+            logger.debug(f"Total keyframes: {total_keyframes}")
+            logger.debug(f"Intervention points detected: {len(intervention_points)}")
+            logger.debug(f"Output directory: {video_dir}")
 
             return {
                 "video_id": video_id,
@@ -976,7 +840,7 @@ class PipelineOrchestrator:
             }
 
         except Exception as e:
-            print(f"[Orchestrator] Error in detection-only pipeline: {e}")
+            logger.debug(f"[Orchestrator] Error in detection-only pipeline: {e}")
             return {
                 "video_id": None,
                 "intervention_points": [],
@@ -1010,7 +874,7 @@ class PipelineOrchestrator:
         Returns:
             List of intervention dictionaries
         """
-        print(f"[Orchestrator] Processing {len(vlm_snapshots)} interventions in {output_mode} mode")
+        logger.debug(f"[Orchestrator] Processing {len(vlm_snapshots)} interventions in {output_mode} mode")
 
         interventions = []
         intervention_idx = 0
@@ -1047,7 +911,7 @@ class PipelineOrchestrator:
                     with open(description_path, "w", encoding="utf-8") as f:
                         f.write(explanation)
                 except Exception as e:
-                    print(f"[Orchestrator] Error saving description: {e}")
+                    logger.debug(f"[Orchestrator] Error saving description: {e}")
                     description_path = None
 
                 # Generate audio
@@ -1055,7 +919,7 @@ class PipelineOrchestrator:
                 try:
                     tts_engine.generate(explanation, audio_path)
                 except Exception as e:
-                    print(f"[Orchestrator] Error generating audio: {e}")
+                    logger.debug(f"[Orchestrator] Error generating audio: {e}")
                     audio_path = None
 
                 # Find and copy reference frame
@@ -1065,7 +929,7 @@ class PipelineOrchestrator:
                         frame_dest = os.path.join(intervention_dir, "frame.jpg")
                         shutil.copy2(frame_path, frame_dest)
                     except Exception as e:
-                        print(f"[Orchestrator] Error copying frame: {e}")
+                        logger.debug(f"[Orchestrator] Error copying frame: {e}")
                         frame_dest = None
                 else:
                     frame_dest = None
@@ -1088,7 +952,7 @@ class PipelineOrchestrator:
                     with open(metadata_path, "w", encoding="utf-8") as f:
                         json.dump(metadata, f, indent=2)
                 except Exception as e:
-                    print(f"[Orchestrator] Error saving metadata: {e}")
+                    logger.debug(f"[Orchestrator] Error saving metadata: {e}")
                     metadata_path = None
 
                 interventions.append({
@@ -1103,15 +967,15 @@ class PipelineOrchestrator:
                     "metadata_path": metadata_path
                 })
 
-                print(f"  ✓ Intervention {intervention_idx}: {timestamp:.1f}s - {content_type}")
+                logger.debug(f"  ✓ Intervention {intervention_idx}: {timestamp:.1f}s - {content_type}")
                 intervention_idx += 1
 
-            print(f"[Orchestrator] Generated {len(interventions)} interventions")
+            logger.debug(f"[Orchestrator] Generated {len(interventions)} interventions")
 
             return interventions
 
         except Exception as e:
-            print(f"[Orchestrator] Error synthesizing interventions: {e}")
+            logger.debug(f"[Orchestrator] Error synthesizing interventions: {e}")
             return interventions
 
     def _find_transcript_segment(self, timestamp: float, transcript_entries: List) -> Optional[Any]:
@@ -1137,7 +1001,7 @@ class PipelineOrchestrator:
                     if segment_start <= timestamp <= segment_end:
                         return segment
                 except (ValueError, AttributeError) as e:
-                    print(f"[Orchestrator] Error comparing timestamps: {e}")
+                    logger.debug(f"[Orchestrator] Error comparing timestamps: {e}")
                     continue
 
             # If no exact match, find nearest segment
@@ -1147,11 +1011,11 @@ class PipelineOrchestrator:
                                              abs(float(s.end) - timestamp)))
                 return nearest
             except Exception as e:
-                print(f"[Orchestrator] Error finding nearest segment: {e}")
+                logger.debug(f"[Orchestrator] Error finding nearest segment: {e}")
                 return transcript_entries[0] if transcript_entries else None
 
         except Exception as e:
-            print(f"[Orchestrator] Error finding transcript segment: {e}")
+            logger.debug(f"[Orchestrator] Error finding transcript segment: {e}")
             return transcript_entries[0] if transcript_entries else None
 
     def _find_frame_for_timestamp(self, timestamp: float, video_dir: str) -> Optional[str]:
@@ -1169,7 +1033,7 @@ class PipelineOrchestrator:
             keyframes_path = os.path.join(video_dir, "keyframes", "keyframes.json")
 
             if not os.path.exists(keyframes_path):
-                print(f"[Orchestrator] Keyframes file not found: {keyframes_path}")
+                logger.debug(f"[Orchestrator] Keyframes file not found: {keyframes_path}")
                 return None
 
             with open(keyframes_path, "r", encoding="utf-8") as f:
@@ -1185,11 +1049,11 @@ class PipelineOrchestrator:
             if frame_path and os.path.exists(frame_path):
                 return frame_path
             else:
-                print(f"[Orchestrator] Frame path not found or doesn't exist: {frame_path}")
+                logger.debug(f"[Orchestrator] Frame path not found or doesn't exist: {frame_path}")
                 return None
 
         except Exception as e:
-            print(f"[Orchestrator] Error finding frame for timestamp: {e}")
+            logger.debug(f"[Orchestrator] Error finding frame for timestamp: {e}")
             return None
 
     def process_video_intervention_only(self, youtube_url: str, output_mode: str = "explanatory") -> Dict:
@@ -1205,9 +1069,9 @@ class PipelineOrchestrator:
         """
         start_time = time.perf_counter()
 
-        print("=" * 60)
-        print(f"INTERVENTION-ONLY PIPELINE: {output_mode.upper()} MODE")
-        print("=" * 60)
+        logger.debug("=" * 60)
+        logger.debug(f"INTERVENTION-ONLY PIPELINE: {output_mode.upper()} MODE")
+        logger.debug("=" * 60)
 
         try:
             # Reuse existing orchestration steps
@@ -1238,13 +1102,12 @@ class PipelineOrchestrator:
 
             total_time = time.perf_counter() - start_time
 
-            print("\n" + "=" * 60)
-            print("INTERVENTION-ONLY PIPELINE: Complete")
-            print("=" * 60)
-            print(f"Total interventions: {len(segments)}")
-            print(f"Total processing time: {total_time:.2f}s")
-            print(f"Manifest saved to: {video_dir}/interventions_manifest.json")
-            print()
+            logger.debug("\n" + "=" * 60)
+            logger.debug("INTERVENTION-ONLY PIPELINE: Complete")
+            logger.debug("=" * 60)
+            logger.debug(f"Total interventions: {len(segments)}")
+            logger.debug(f"Total processing time: {total_time:.2f}s")
+            logger.debug(f"Manifest saved to: {video_dir}/interventions_manifest.json")
 
             return {
                 "video_id": video_id,
@@ -1253,7 +1116,7 @@ class PipelineOrchestrator:
             }
 
         except Exception as e:
-            print(f"[Orchestrator] Error in intervention-only pipeline: {e}")
+            logger.debug(f"[Orchestrator] Error in intervention-only pipeline: {e}")
             return {
                 "video_id": None,
                 "interventions": [],
@@ -1280,7 +1143,7 @@ class PipelineOrchestrator:
         Returns:
             Manifest dictionary
         """
-        print("[Orchestrator] Creating interventions manifest...")
+        logger.debug("[Orchestrator] Creating interventions manifest...")
 
         manifest = {
             "video_id": video_id,
@@ -1306,9 +1169,9 @@ class PipelineOrchestrator:
         try:
             with open(manifest_path, "w", encoding="utf-8") as f:
                 json.dump(manifest, f, indent=2)
-            print(f"[Orchestrator] Interventions manifest saved: {manifest_path}")
+            logger.debug(f"[Orchestrator] Interventions manifest saved: {manifest_path}")
         except Exception as e:
-            print(f"[Orchestrator] Error saving interventions manifest: {e}")
+            logger.debug(f"[Orchestrator] Error saving interventions manifest: {e}")
 
         return manifest
 
@@ -1356,7 +1219,7 @@ class PipelineOrchestrator:
         from vlm_interface import PROVIDER_LOCAL, PROVIDER_MODAL
 
         if provider == PROVIDER_MODAL:
-            print("[Orchestrator] Using remote Modal VLM backend for intervention explanation")
+            logger.debug("[Orchestrator] Using remote Modal VLM backend for intervention explanation")
             engine = SnapshotEngine(provider=PROVIDER_MODAL)
             return engine, engine.model_name
 
@@ -1365,7 +1228,7 @@ class PipelineOrchestrator:
         clear_gpu_memory()
         log_memory_state("Before VLM Load for Single Intervention")
         name = "Qwen2-VL-7B-GGUF"
-        print(f"[Orchestrator] Attempting to load model: {name}")
+        logger.debug(f"[Orchestrator] Attempting to load model: {name}")
         engine = SnapshotEngine(
             model_path=os.path.join(project_root, "models", "Qwen2-VL-7B-Instruct-GGUF"),
             use_gguf=True,
@@ -1373,7 +1236,7 @@ class PipelineOrchestrator:
             use_4bit=True,
             provider=PROVIDER_LOCAL,
         )
-        print(f"[Orchestrator] Successfully loaded: {name}")
+        logger.debug(f"[Orchestrator] Successfully loaded: {name}")
         return engine, name
 
     def extract_visual_evidence(
@@ -1414,7 +1277,7 @@ class PipelineOrchestrator:
                 "snapshot_validation", "complete", usable=True, reused=True,
                 snapshot_path=snapshot_path,
             )
-            print(f"[Orchestrator] Reusing validated VLM snapshot: {snapshot_path}")
+            logger.debug(f"[Orchestrator] Reusing validated VLM snapshot: {snapshot_path}")
             return {
                 "snapshot": reusable,
                 "snapshot_path": snapshot_path,
@@ -1455,7 +1318,7 @@ class PipelineOrchestrator:
                 require_processing_headroom()
                 get_ollama_service().begin_warmup()
             except Exception as exc:  # Predictive warming is an optimization.
-                print(f"[Orchestrator] Mistral prewarm skipped: {type(exc).__name__}")
+                logger.debug(f"[Orchestrator] Mistral prewarm skipped: {type(exc).__name__}")
         vlm_engine, used_model = self._create_intervention_vlm_engine(provider)
         try:
             snapshot = vlm_engine.analyze_frame(
@@ -1507,7 +1370,7 @@ class PipelineOrchestrator:
             extraction_status=(snapshot.get("visual_evidence") or {}).get("extraction_status"),
             evidence_status=(snapshot.get("visual_evidence") or {}).get("evidence_status"),
         )
-        print(
+        logger.debug(
             f"[Orchestrator] VLM snapshot saved using {used_model}: {snapshot_path} "
             f"(usable={assessment.usable}, reason={assessment.reason})"
         )
@@ -1711,7 +1574,7 @@ class PipelineOrchestrator:
         finally:
             if synthesizer is not None:
                 synthesizer.cleanup()
-        print("[Orchestrator] Text synthesis complete")
+        logger.debug("[Orchestrator] Text synthesis complete")
         return {
             "intervention_id": intervention_id,
             "text_explanation": explanation,
@@ -1777,8 +1640,8 @@ class PipelineOrchestrator:
                 "tts_creation", "complete", started_at=tts_started,
                 audio_path=audio_file_path, audio_bytes=os.path.getsize(audio_file_path),
             )
-        print(f"[Orchestrator] Audio generated: {audio_file_path}")
-        print(f"[Orchestrator] Text explanation saved: {text_file_path}")
+        logger.debug(f"[Orchestrator] Audio generated: {audio_file_path}")
+        logger.debug(f"[Orchestrator] Text explanation saved: {text_file_path}")
 
         provenance = generation_manifest(explanation, audio_file_path, vlm_snapshot_path, input_hash=input_hash)
         commit_manifest = lambda: write_manifest(audio_file_path, provenance)
@@ -1837,8 +1700,8 @@ class PipelineOrchestrator:
         Raises:
             VisualEvidenceUnavailableError: if extraction gave no usable evidence
         """
-        print(f"[Orchestrator] Generating explanation for intervention {intervention_id}")
-        print(f"[Orchestrator] Mode: {output_mode}, Content Type: {content_type}")
+        logger.debug(f"[Orchestrator] Generating explanation for intervention {intervention_id}")
+        logger.debug(f"[Orchestrator] Mode: {output_mode}, Content Type: {content_type}")
 
         evidence = self.extract_visual_evidence(
             video_id=video_id,
@@ -1868,14 +1731,3 @@ class PipelineOrchestrator:
 
 
 # Example usage
-if __name__ == "__main__":
-    orchestrator = PipelineOrchestrator(base_dir="data")
-
-    # Example: Process a YouTube video
-    # video_url = "https://www.youtube.com/watch?v=EXAMPLE_VIDEO_ID"
-    # manifest = orchestrator.process_video(video_url)
-
-    # print("\n=== Pipeline Summary ===")
-    # print(f"Video ID: {manifest['video_id']}")
-    # print(f"Total segments: {manifest['total_segments']}")
-    # print(f"Interventions: {manifest['intervention_count']}")

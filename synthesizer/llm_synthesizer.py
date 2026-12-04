@@ -27,11 +27,6 @@ from synchronizer.synchronizer import _flatten_detail
 logger = logging.getLogger(__name__)
 
 
-def print(*values, **_kwargs):  # noqa: A001
-    """Keep legacy synthesis diagnostics available only at DEBUG level."""
-    logger.debug(" ".join(str(value) for value in values))
-
-
 class ExplanationSynthesisError(RuntimeError):
     """A visual explanation could not be produced without a misleading fallback."""
 
@@ -343,9 +338,9 @@ Schema: """ + json.dumps(self.SPOKEN_RESPONSE_SCHEMA, separators=(",", ":"))
             try:
                 self.context_manager = ContextManager(self.transcripts)
             except Exception as e:
-                print(f"[Synthesizer] Warning: Could not initialize ContextManager: {e}")
+                logger.debug(f"[Synthesizer] Warning: Could not initialize ContextManager: {e}")
 
-        print(f"[Synthesizer] Initialized with mode: {output_mode}")
+        logger.debug(f"[Synthesizer] Initialized with mode: {output_mode}")
 
     @staticmethod
     def _has_usable_canonical(snapshot: Dict) -> bool:
@@ -419,7 +414,7 @@ Schema: """ + json.dumps(self.SPOKEN_RESPONSE_SCHEMA, separators=(",", ":"))
         if vlm_snapshot.get("_error"):
             if require_visual_explanation:
                 raise VisualEvidenceUnavailableError("Visual evidence extraction failed")
-            print("[Synthesizer] VLM extraction failed - transcript-only fallback")
+            logger.debug("[Synthesizer] VLM extraction failed - transcript-only fallback")
             return self._apply_output_mode(transcript_context, mode)
 
         # Safety Check 1: VLM missing_elements
@@ -427,14 +422,14 @@ Schema: """ + json.dumps(self.SPOKEN_RESPONSE_SCHEMA, separators=(",", ":"))
         if missing_elements and missing_elements not in ["null", "None", ""] and not self._has_usable_canonical(vlm_snapshot):
             if require_visual_explanation:
                 raise VisualEvidenceUnavailableError("Visual evidence is unavailable")
-            print(f"[Synthesizer] VLM marked as missing: {missing_elements} - transcript-only fallback")
+            logger.debug(f"[Synthesizer] VLM marked as missing: {missing_elements} - transcript-only fallback")
             return self._apply_output_mode(transcript_context, mode)
 
         # Safety Check 2: Cross-domain hallucination
         if self._detect_cross_domain_hallucination(vlm_snapshot, content_type):
             if require_visual_explanation:
                 raise VisualEvidenceUnavailableError("Visual evidence failed domain validation")
-            print(f"[Synthesizer] Cross-domain hallucination detected - transcript-only fallback")
+            logger.debug(f"[Synthesizer] Cross-domain hallucination detected - transcript-only fallback")
             return self._apply_output_mode(transcript_context, mode)
 
         # Generate enhanced explanation (always use new mode)
@@ -581,7 +576,7 @@ FINAL SCRIPT:
             sentences = re.split(r'(?<=[.!?])\s+', text)
             return sentences
         except Exception as e:
-            print(f"[Synthesizer] Error splitting sentences: {e}")
+            logger.debug(f"[Synthesizer] Error splitting sentences: {e}")
             return text.split('.') if text else []
 
     def _call_llm(self, prompt: str, output_mode: Optional[str] = None) -> str:
@@ -650,7 +645,7 @@ FINAL SCRIPT:
             # Extract text from response
             audio_script = response.text.strip()
 
-            print(f"[Synthesizer] LLM generated in {response.total_duration_ms}ms")
+            logger.debug(f"[Synthesizer] LLM generated in {response.total_duration_ms}ms")
             trace_stage(
                 "mistral_model", "response", started_at=start_time,
                 prompt_chars=len(prompt), response_chars=len(audio_script),
@@ -667,7 +662,7 @@ FINAL SCRIPT:
                 "mistral_model", "failed", started_at=start_time,
                 error_type=type(e).__name__,
             )
-            print(f"[Synthesizer] LLM error: {e}")
+            logger.debug(f"[Synthesizer] LLM error: {e}")
             raise TextSynthesisUnavailableError(
                 f"Explanation model request failed ({type(e).__name__})"
             ) from e
@@ -711,7 +706,7 @@ FINAL SCRIPT:
             return 0
 
         except Exception as e:
-            print(f"[Synthesizer] Error finding transcript index: {e}")
+            logger.debug(f"[Synthesizer] Error finding transcript index: {e}")
             return 0
 
     def _linearize_vlm_data(self, vlm_snapshot: Dict) -> Dict:
@@ -748,7 +743,7 @@ FINAL SCRIPT:
             return linearized
 
         except Exception as e:
-            print(f"[Synthesizer] Error linearizing VLM data: {e}")
+            logger.debug(f"[Synthesizer] Error linearizing VLM data: {e}")
             return vlm_snapshot
 
     @staticmethod
@@ -1614,20 +1609,20 @@ State consequential uncertainty briefly beside the affected detail. Do not repea
             if vlm_snapshot.get("_error"):
                 if require_visual_explanation:
                     raise VisualEvidenceUnavailableError("Visual evidence extraction failed")
-                print("[Synthesizer] VLM extraction failed - transcript-only fallback")
+                logger.debug("[Synthesizer] VLM extraction failed - transcript-only fallback")
                 return transcript_context
 
             missing_elements = vlm_snapshot.get("missing_elements")
             if missing_elements and missing_elements not in ["null", "None", ""] and not self._has_usable_canonical(vlm_snapshot):
                 if require_visual_explanation:
                     raise VisualEvidenceUnavailableError("Visual evidence is unavailable")
-                print(f"[Synthesizer] VLM marked as missing: {missing_elements} - transcript-only fallback")
+                logger.debug(f"[Synthesizer] VLM marked as missing: {missing_elements} - transcript-only fallback")
                 return transcript_context
 
             if self._detect_cross_domain_hallucination(vlm_snapshot, content_type):
                 if require_visual_explanation:
                     raise VisualEvidenceUnavailableError("Visual evidence failed domain validation")
-                print(f"[Synthesizer] Cross-domain hallucination detected - transcript-only fallback")
+                logger.debug(f"[Synthesizer] Cross-domain hallucination detected - transcript-only fallback")
                 return transcript_context
 
             evidence = vlm_snapshot.get("visual_evidence")
@@ -1636,7 +1631,7 @@ State consequential uncertainty briefly beside the affected detail. Do not repea
             } or evidence.get("evidence_status") == "unavailable_or_unreadable"):
                 if require_visual_explanation:
                     raise VisualEvidenceUnavailableError("Canonical visual evidence is unavailable")
-                print("[Synthesizer] Canonical visual evidence unavailable - transcript-only fallback")
+                logger.debug("[Synthesizer] Canonical visual evidence unavailable - transcript-only fallback")
                 return transcript_context
 
             # Find current transcript index for context
@@ -1689,7 +1684,7 @@ State consequential uncertainty briefly beside the affected detail. Do not repea
             if not explanation:
                 if require_visual_explanation:
                     raise TextSynthesisUnavailableError("Text explanation model returned no content")
-                print("[Synthesizer] LLM returned empty - transcript-only fallback")
+                logger.debug("[Synthesizer] LLM returned empty - transcript-only fallback")
                 return transcript_context
 
             # Post-process: math linearization (double-check)
@@ -1720,4 +1715,4 @@ State consequential uncertainty briefly beside the affected detail. Do not repea
         Ollama runs as a separate process, but we clear any local caches
         to ensure the HTTP client doesn't hold references.
         """
-        print("[Synthesizer] Cleanup complete - Ollama runs separately")
+        logger.debug("[Synthesizer] Cleanup complete - Ollama runs separately")
