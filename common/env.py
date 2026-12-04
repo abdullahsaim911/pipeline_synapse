@@ -15,3 +15,18 @@ def positive_float(variable: str, default: float) -> float:
     except ValueError:
         value = default
     return value if value > 0 else default
+
+
+FALSE_VALUES = frozenset({"0", "false", "no", "off"})
+
+
+def env_flag(variable: str, default: bool = True) -> bool:
+    """Return ``$variable`` as an on/off switch.
+
+    Unset or blank uses ``default``; "0", "false", "no" and "off" (any case)
+    mean off; anything else means on.
+    """
+    raw = os.environ.get(variable, "").strip().lower()
+    if not raw:
+        return default
+    return raw not in FALSE_VALUES

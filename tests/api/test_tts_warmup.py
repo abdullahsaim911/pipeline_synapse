@@ -13,7 +13,7 @@ from tts_engine.tts_engine import TTSEngine, _SpeechPriorityGate
 
 @pytest.fixture
 def warmup(monkeypatch):
-    monkeypatch.delenv('PYTEST_CURRENT_TEST', raising=False)
+    monkeypatch.setenv('SYNAPSE_TTS_WARMUP_ENABLED', '1')
     engine = SimpleNamespace(primary_loaded=False, warm=Mock())
     monkeypatch.setattr(lifecycle, 'get_shared_tts_engine', lambda: engine)
     monkeypatch.setattr(lifecycle, '_require_warmup_headroom', lambda: None)

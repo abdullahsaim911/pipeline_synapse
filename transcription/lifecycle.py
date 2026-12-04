@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import logging
-import os
 import threading
 from typing import Optional
 
+from common.env import env_flag
 from transcription.process_runtime import TranscriptionProcessRuntime
 
 logger = logging.getLogger(__name__)
 
 WARMUP_ENABLED_ENV = "SYNAPSE_TRANSCRIPTION_WARMUP_ENABLED"
-_FALSE_VALUES = {"0", "false", "no", "off"}
 
 _runtime: Optional[TranscriptionProcessRuntime] = None
 _runtime_lock = threading.Lock()
@@ -39,12 +38,8 @@ def shutdown_transcription_runtime(timeout: float = 5.0) -> bool:
 
 class TranscriptionWarmup:
     def __init__(self) -> None:
-        configured = os.environ.get(WARMUP_ENABLED_ENV, "").strip().lower()
-        enabled = (
-            configured not in _FALSE_VALUES if configured
-            else "PYTEST_CURRENT_TEST" not in os.environ
-        )
-        self.status = "starting" if enabled else "disabled"
+        # On unless SYNAPSE_TRANSCRIPTION_WARMUP_ENABLED is off (the test suite turns it off).
+        self.status = "starting" if env_flag(WARMUP_ENABLED_ENV) else "disabled"
         self._thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
         self._lock = threading.Lock()

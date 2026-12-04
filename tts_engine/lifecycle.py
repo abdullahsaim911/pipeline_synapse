@@ -1,16 +1,17 @@
 """Backend-owned startup loading for the shared primary CPU speech model."""
 
 import logging
-import os
 import threading
 
 import psutil
 
+from common.env import env_flag
 from common.resource_guard import LocalResourcesUnavailableError, require_processing_headroom
 from .tts_engine import get_shared_tts_engine
 
 logger = logging.getLogger(__name__)
 MIN_AVAILABLE_RAM_BYTES = 2 * 1024 ** 3
+WARMUP_ENABLED_ENV = 'SYNAPSE_TTS_WARMUP_ENABLED'
 
 
 def _require_warmup_headroom():
@@ -27,7 +28,8 @@ class TTSWarmup:
         self._stop = threading.Event()
         self._lock = threading.Lock()
         self._thread = None
-        self.status = 'disabled' if 'PYTEST_CURRENT_TEST' in os.environ else 'idle'
+        # On unless SYNAPSE_TTS_WARMUP_ENABLED is off (the test suite turns it off).
+        self.status = 'idle' if env_flag(WARMUP_ENABLED_ENV) else 'disabled'
 
     def start(self):
         with self._lock:

@@ -7,6 +7,7 @@ import os
 import threading
 from typing import Optional
 
+from common.env import env_flag
 from voice.routes import start_voice_runtime, warm_up
 
 logger = logging.getLogger(__name__)
@@ -14,14 +15,11 @@ logger = logging.getLogger(__name__)
 VOICE_WARMUP_ENABLED_ENV = "SYNAPSE_VOICE_WARMUP_ENABLED"
 VOICE_WARMUP_SHUTDOWN_SECONDS_ENV = "SYNAPSE_VOICE_WARMUP_SHUTDOWN_SECONDS"
 DEFAULT_SHUTDOWN_SECONDS = 1.0
-_FALSE_VALUES = {"0", "false", "no", "off"}
 
 
 def voice_warmup_enabled() -> bool:
-    configured = os.environ.get(VOICE_WARMUP_ENABLED_ENV, "").strip().lower()
-    if configured:
-        return configured not in _FALSE_VALUES
-    return "PYTEST_CURRENT_TEST" not in os.environ
+    """On unless SYNAPSE_VOICE_WARMUP_ENABLED is off (the test suite turns it off)."""
+    return env_flag(VOICE_WARMUP_ENABLED_ENV)
 
 
 def _shutdown_seconds() -> float:

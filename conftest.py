@@ -21,6 +21,11 @@ import os
 import pytest
 
 os.environ.setdefault("PYTHON_DOTENV_DISABLED", "1")
+# Never load local models in the background during tests; tests that check
+# warm-up switch these on themselves.
+for _warmup_switch in ("SYNAPSE_VOICE_WARMUP_ENABLED", "SYNAPSE_TRANSCRIPTION_WARMUP_ENABLED",
+                       "SYNAPSE_TTS_WARMUP_ENABLED"):
+    os.environ.setdefault(_warmup_switch, "0")
 
 _TEST_ENV_DRIFT = "test env differs from the pinned runtime ({}); passes or fails on library version, not Synapse code"
 _VOICE_STREAM_REMOVED = ("voice: /voice/speak/stream and voice.routes._speech_key no longer exist "
