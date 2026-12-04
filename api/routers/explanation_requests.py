@@ -6,11 +6,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from api.auth import get_current_user
 from api.database import get_db
+from api.errors import ServiceErrorRoute
 from api.models import User
 from api.security import enforce_allowed_origin
 from common.output_modes import OutputMode
 
-router = APIRouter(prefix="/me", tags=["explanation-requests"],
+router = APIRouter(prefix="/me", tags=["explanation-requests"], route_class=ServiceErrorRoute,
     dependencies=[Depends(enforce_allowed_origin)])
 
 

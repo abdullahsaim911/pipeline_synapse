@@ -25,6 +25,7 @@ from common.resource_guard import require_processing_headroom
 from api.routers import (
     explanation_requests_router,
     learning_history_router,
+    library_router,
     personal_storage_router,
     quiz_router,
     video_router,
@@ -139,6 +140,7 @@ configure_cors(app)
 app.include_router(video_router)
 app.include_router(quiz_router)
 app.include_router(learning_history_router)
+app.include_router(library_router)
 app.include_router(personal_storage_router)
 app.include_router(explanation_requests_router)
 app.include_router(auth_router)

@@ -7,10 +7,10 @@ import subprocess
 import tempfile
 from datetime import timezone
 
-from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
 from api.database import PROJECT_ROOT
+from common.errors import ServiceError
 from api.models import (Explanation, ExplanationPreparation, Intervention, LibraryItem, MediaDeletion,
                         SavedExplanation, Video)
 
@@ -27,7 +27,7 @@ def media_path(key):
     root = data_root()
     target = (root / key).resolve()
     if not target.is_relative_to(root) or target == root:
-        raise HTTPException(400, "Invalid media key.")
+        raise ServiceError(400, "Invalid media key.")
     return target
 
 
@@ -68,7 +68,7 @@ def snapshot(db, explanation, user_id, *, committed_generation=False):
         state = db.query(ExplanationPreparation.status).filter_by(
             intervention_id=explanation.intervention_id, output_mode=explanation.output_mode).scalar()
         if state is not None and state != "ready" and not committed_generation:
-            raise HTTPException(409, "Explanation preparation has not committed ready content yet.")
+            raise ServiceError(409, "Explanation preparation has not committed ready content yet.")
 
     check_preparation()
     source_text = explanation.text_explanation
@@ -76,11 +76,11 @@ def snapshot(db, explanation, user_id, *, committed_generation=False):
     point = db.get(Intervention, explanation.intervention_id)
     video = db.get(Video, point.video_id) if point else None
     if video is None:
-        raise HTTPException(404, "Explanation lecture is unavailable.")
+        raise ServiceError(404, "Explanation lecture is unavailable.")
     audio = preserve_path(explanation.audio_file_path, ".mp3")
     # Only successfully prepared text + audio is a durable normal explanation.
     if not audio or not explanation.text_explanation.strip():
-        raise HTTPException(409, "Explanation audio is not ready for saving.")
+        raise ServiceError(409, "Explanation audio is not ready for saving.")
     frame = preserve_path(point.frame_path, Path(point.frame_path).suffix or ".jpg")
     title = " ".join((point.transcript_context or "").split()[:6]) or point.content_type or "Explanation"
     title = title[:1].upper() + title[1:]
@@ -104,7 +104,7 @@ def snapshot(db, explanation, user_id, *, committed_generation=False):
     check_preparation()
     current = db.query(Explanation.text_explanation, Explanation.audio_file_path).filter_by(id=explanation.id).one_or_none()
     if current is None or current != (source_text, source_audio):
-        raise HTTPException(409, "Explanation changed during saving. Please retry.")
+        raise ServiceError(409, "Explanation changed during saving. Please retry.")
     fingerprint = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
     existing = db.query(SavedExplanation).filter_by(user_id=user_id, fingerprint=fingerprint).one_or_none()
     if existing:
@@ -128,7 +128,7 @@ def capture_lecture(db, user_id, video_id):
     for explanation in rows:
         try:
             snapshot(db, explanation, user_id)
-        except HTTPException as error:
+        except ServiceError as error:
             if error.status_code != 409:
                 raise
 
@@ -197,7 +197,7 @@ def reconcile_media(db, *, grace_seconds=86400):
 def validate_recording(data):
     """Decode bounded input with the already-installed FFmpeg; retain original bytes."""
     if not data or len(data) > MAX_RECORDING_BYTES:
-        raise HTTPException(413, "Recording is empty or exceeds 20 MB.")
+        raise ServiceError(413, "Recording is empty or exceeds 20 MB.")
     if data.startswith(b"RIFF") and data[8:12] == b"WAVE":
         mime, suffix = "audio/wav", ".wav"
     elif data.startswith(b"\x1aE\xdf\xa3"):
@@ -207,7 +207,7 @@ def validate_recording(data):
     elif data[4:8] == b"ftyp":
         mime, suffix = "audio/mp4", ".m4a"
     else:
-        raise HTTPException(422, "Unsupported recording format.")
+        raise ServiceError(422, "Unsupported recording format.")
     import imageio_ffmpeg
     fd, temporary = tempfile.mkstemp(suffix=suffix)
     try:
@@ -219,10 +219,10 @@ def validate_recording(data):
                 "-f", "s16le", "pipe:1"], capture_output=True, timeout=30, check=False,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.TimeoutExpired) as exc:
-            raise HTTPException(503, "Recording validation is unavailable. Your draft can be retried.") from exc
+            raise ServiceError(503, "Recording validation is unavailable. Your draft can be retried.") from exc
         duration = round(len(result.stdout) / 32)
         if result.returncode or not 1 <= duration <= MAX_RECORDING_DURATION_MS:
-            raise HTTPException(422, "Recording must be valid audio no longer than five minutes.")
+            raise ServiceError(422, "Recording must be valid audio no longer than five minutes.")
         return mime, suffix, duration
     finally:
         Path(temporary).unlink(missing_ok=True)

@@ -7,6 +7,9 @@ front-end reads (for example ``detail.code``); change them only deliberately.
 from typing import Optional
 
 from fastapi import HTTPException
+from fastapi.routing import APIRoute
+
+from common.errors import ServiceError
 
 from llm_interface.providers import (
     LLMConnectionError,
@@ -50,3 +53,23 @@ def llm_transient_error(exc: LLMProviderError) -> Optional[HTTPException]:
     if isinstance(exc, (LLMConnectionError, LLMUnavailableError)):
         return HTTPException(status_code=503, detail="The AI service is temporarily unavailable. Please try again.")
     return None
+
+
+class ServiceErrorRoute(APIRoute):
+    """Route class that answers a ``ServiceError`` like the HTTPException it replaced.
+
+    Attached per router (``APIRouter(route_class=ServiceErrorRoute)``) rather
+    than as an app-wide exception handler, so routers mounted on their own,
+    as the tests do, behave the same as in the full app.
+    """
+
+    def get_route_handler(self):
+        original = super().get_route_handler()
+
+        async def handler(request):
+            try:
+                return await original(request)
+            except ServiceError as exc:
+                raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+        return handler

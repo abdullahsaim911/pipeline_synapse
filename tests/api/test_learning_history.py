@@ -25,6 +25,7 @@ from api.models import (
     Video,
 )
 from api.routers.learning_history import router
+from api.routers.library import router as library_router
 
 
 VIDEO_ID = "History1234"
@@ -54,6 +55,7 @@ class LearningHistoryApiTests(unittest.TestCase):
 
         app = FastAPI()
         app.include_router(router)
+        app.include_router(library_router)
 
         def test_db():
             with self.Session() as db:

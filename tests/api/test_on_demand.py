@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 import queue
 import uuid
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
@@ -13,6 +13,7 @@ from api.database import get_db
 from api.explanation_preparation import ExplanationPreparationManager, PreparationJob, _PreparationQueue
 from api.models import (ExplanationPreparation, ExplanationRequest, Intervention, LectureSessionInterest,
                         ProcessingJob, Transcript, User, Video)
+from common.errors import ServiceError
 from api.on_demand import OnDemandExplanations, utcnow
 from api.processing_jobs import _delete_invalid_cache
 from api.routers.explanation_requests import router
@@ -64,7 +65,7 @@ def test_shared_generation_and_private_requests(system):
     system.service.maintain()
     assert system.service.get(system.owner, first["id"])["saved_explanation_id"]
     assert len(system.service.list(system.owner, VIDEO_ID)["items"]) == 1
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(ServiceError) as error:
         system.service.get(system.other, first["id"])
     assert error.value.status_code == 404
 
@@ -74,7 +75,7 @@ def test_idempotency_and_different_payload_conflict(system):
     first = submit(system, session=identity)
     again = submit(system, session=identity)
     assert first["id"] == again["id"]
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(ServiceError) as error:
         submit(system, session=identity, timestamp=13)
     assert error.value.status_code == 409
 

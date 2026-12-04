@@ -75,6 +75,17 @@ def configure_cors(app: FastAPI) -> None:
     )
 
 
+def local_transport(request: Request) -> None:
+    """FastAPI dependency for personal-storage routes: refuse non-local peers.
+
+    TestClient reports host "testclient". A request without client details is
+    allowed here. ``api.auth.local_transport`` is the stricter account variant:
+    it also requires a client and a local SYNAPSE_ENV.
+    """
+    if request.client and request.client.host not in {"127.0.0.1", "::1", "testclient"}:
+        raise HTTPException(403, "Personal storage is available only on this computer.")
+
+
 def enforce_allowed_origin(request: Request) -> None:
     """FastAPI dependency: reject browser requests from origins that are not allowed."""
     origin = request.headers.get("origin")

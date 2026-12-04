@@ -7,9 +7,9 @@ import logging
 import threading
 import uuid
 
-from fastapi import HTTPException
 from sqlalchemy import or_
 
+from common.errors import ServiceError
 from api.models import (Explanation, ExplanationPreparation, ExplanationRequest, Intervention,
                         LectureSessionInterest, ProcessingJob, SavedExplanation, Transcript, Video)
 from api.personal_storage import snapshot
@@ -58,7 +58,7 @@ class OnDemandExplanations:
     def _owned_session(self, db, identity, owner):
         row = db.get(LectureSessionInterest, identity)
         if row is None or row.user_id != owner:
-            raise HTTPException(404, "Lecture session not found.")
+            raise ServiceError(404, "Lecture session not found.")
         return row
 
     def open(self, owner, video):
@@ -77,7 +77,7 @@ class OnDemandExplanations:
         with self._lock, self.sessions() as db:
             row = self._owned_session(db, identity, owner)
             if row.state != "active":
-                raise HTTPException(409, "This lecture session has ended. Reopen the lecture.")
+                raise ServiceError(409, "This lecture session has ended. Reopen the lecture.")
             row.expires_at = utcnow() + timedelta(seconds=90)
             row.updated_at = utcnow()
             db.commit()
@@ -115,22 +115,22 @@ class OnDemandExplanations:
             with self.sessions() as db:
                 session = self._owned_session(db, session_id, owner)
                 if session.video_id != video or session.state != "active" or session.expires_at <= utcnow():
-                    raise HTTPException(409, "Reopen this lecture before requesting an explanation.")
+                    raise ServiceError(409, "Reopen this lecture before requesting an explanation.")
                 existing = db.query(ExplanationRequest).filter_by(user_id=owner, operation_id=operation_id).one_or_none()
                 if existing:
                     if existing.intent_hash != intent_hash:
-                        raise HTTPException(409, "This request identifier already has different content.")
+                        raise ServiceError(409, "This request identifier already has different content.")
                     identity = existing.id
                 else:
                     if db.get(Video, video) is None and db.query(ProcessingJob.id).filter_by(video_id=video).first() is None:
-                        raise HTTPException(404, "Start processing this lecture before requesting an explanation.")
+                        raise ServiceError(404, "Start processing this lecture before requesting an explanation.")
                     point = db.get(Intervention, point_id) if point_id else None
                     if point_id and (point is None or point.video_id != video):
-                        raise HTTPException(404, "Explanation moment not found.")
+                        raise ServiceError(404, "Explanation moment not found.")
                     if point is not None and point.origin == "manual":
                         owned = db.query(ExplanationRequest.id).filter_by(user_id=owner, intervention_id=point.id).first()
                         if not owned:
-                            raise HTTPException(404, "Explanation moment not found.")
+                            raise ServiceError(404, "Explanation moment not found.")
                     row = ExplanationRequest(id=str(uuid.uuid4()), user_id=owner, session_id=session_id,
                         operation_id=operation_id, intent_hash=intent_hash, video_id=video, timestamp=point.timestamp if point else timestamp,
                         intervention_id=point_id, output_mode=depth, created_at=utcnow())
@@ -228,7 +228,7 @@ class OnDemandExplanations:
                     try:
                         row.saved_explanation_id = snapshot(db, explanation, row.user_id).id
                         db.commit()
-                    except HTTPException as error:
+                    except ServiceError as error:
                         if error.status_code != 409:
                             raise
                         row.resolution_error = "saved_content_unavailable"
@@ -258,10 +258,10 @@ class OnDemandExplanations:
         with self._lock, self.sessions() as db:
             row = db.get(ExplanationRequest, identity)
             if row is None or row.user_id != owner:
-                raise HTTPException(404, "Explanation request not found.")
+                raise ServiceError(404, "Explanation request not found.")
             session = self._owned_session(db, session_id, owner)
             if session.video_id != row.video_id or session.state != "active" or session.expires_at <= utcnow():
-                raise HTTPException(409, "Reopen this lecture before retrying.")
+                raise ServiceError(409, "Reopen this lecture before retrying.")
             row.session_id = session.id
             row.resolution_error = None
             db.commit()
@@ -310,7 +310,7 @@ class OnDemandExplanations:
         with self.sessions() as db:
             row = db.get(ExplanationRequest, identity)
             if row is None or row.user_id != owner:
-                raise HTTPException(404, "Explanation request not found.")
+                raise ServiceError(404, "Explanation request not found.")
             return self._response(db, row)
 
     def list(self, owner, video, before=None):
@@ -319,7 +319,7 @@ class OnDemandExplanations:
             if before:
                 cursor = query.filter_by(id=before).one_or_none()
                 if cursor is None:
-                    raise HTTPException(404, "Explanation request page not found.")
+                    raise ServiceError(404, "Explanation request page not found.")
                 query = query.filter(or_(ExplanationRequest.created_at < cursor.created_at,
                     (ExplanationRequest.created_at == cursor.created_at) & (ExplanationRequest.id < cursor.id)))
             rows = query.order_by(ExplanationRequest.created_at.desc(), ExplanationRequest.id.desc()).limit(201).all()
@@ -331,7 +331,7 @@ class OnDemandExplanations:
         with self._lock, self.sessions() as db:
             row = db.get(ExplanationRequest, identity)
             if row is None or row.user_id != owner:
-                raise HTTPException(404, "Explanation request not found.")
+                raise ServiceError(404, "Explanation request not found.")
             if values.get("heard"):
                 row.heard_at = row.heard_at or utcnow()
             if "partial_seconds" in values:

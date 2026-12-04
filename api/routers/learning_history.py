@@ -11,8 +11,6 @@ from api.database import get_db
 from api.history_schemas import (
     LectureActivityResponse,
     LectureOpenedRequest,
-    LibraryItemResponse,
-    LibraryUpsertRequest,
     PlaybackProgressResponse,
     PlaybackProgressUpsertRequest,
     RecentExplanationResponse,
@@ -21,7 +19,6 @@ from api.models import (
     Explanation,
     Intervention,
     LectureActivity,
-    LibraryItem,
     PlaybackProgress,
     RecentExplanation,
     User,
@@ -29,18 +26,12 @@ from api.models import (
 )
 from api.security import enforce_allowed_origin
 from api.urls import explanation_audio_url
+from api.video_responses import require_video as _video
 from common.timeutil import utcnow as _utcnow
 
 
 router = APIRouter(prefix="/me", tags=["learning-history"])
 RETENTION_DAYS = 30
-
-
-def _video(db: Session, video_id: str) -> Video:
-    video = db.get(Video, video_id)
-    if video is None:
-        raise HTTPException(status_code=404, detail="Processed video not found.")
-    return video
 
 
 def _intervention(db: Session, video_id: str, intervention_id: str | None) -> Intervention | None:
@@ -167,83 +158,6 @@ def delete_recent_lecture(
     db.query(LectureActivity).filter(
         LectureActivity.user_id == user.id,
         LectureActivity.video_id == video_id,
-    ).delete(synchronize_session=False)
-    db.commit()
-    return Response(status_code=204)
-
-
-def _library_response(item: LibraryItem, video: Video) -> LibraryItemResponse:
-    return LibraryItemResponse(
-        id=str(item.id),
-        video_id=video.id,
-        title=video.title,
-        youtube_url=video.source_url,
-        thumbnail_url=video.thumbnail_url,
-        duration_seconds=video.duration_seconds,
-        added_at=item.added_at,
-        last_accessed_at=item.last_accessed_at,
-        preferred_mode=item.preferred_mode,
-    )
-
-
-@router.get("/library", response_model=list[LibraryItemResponse])
-def list_library(
-    db: Session = Depends(get_db),
-    user: User = Depends(get_local_development_user),
-):
-    rows = db.query(LibraryItem, Video).join(Video, Video.id == LibraryItem.video_id).filter(
-        LibraryItem.user_id == user.id
-    ).order_by(LibraryItem.last_accessed_at.desc()).all()
-    return [_library_response(item, video) for item, video in rows]
-
-
-@router.put(
-    "/library/{video_id}",
-    response_model=LibraryItemResponse,
-    dependencies=[Depends(enforce_allowed_origin)],
-)
-def save_library_item(
-    body: LibraryUpsertRequest,
-    video_id: str = ApiPath(..., min_length=1, max_length=128),
-    db: Session = Depends(get_db),
-    user: User = Depends(get_local_development_user),
-):
-    video = _video(db, video_id)
-    now = _utcnow()
-    item = db.query(LibraryItem).filter(
-        LibraryItem.user_id == user.id,
-        LibraryItem.video_id == video_id,
-    ).one_or_none()
-    if item is None:
-        item = LibraryItem(
-            user_id=user.id,
-            video_id=video_id,
-            added_at=now,
-            last_accessed_at=now,
-            preferred_mode=body.preferred_mode,
-        )
-        db.add(item)
-    else:
-        item.last_accessed_at = now
-        item.preferred_mode = body.preferred_mode
-    db.commit()
-    db.refresh(item)
-    return _library_response(item, video)
-
-
-@router.delete(
-    "/library/{video_id}",
-    status_code=204,
-    dependencies=[Depends(enforce_allowed_origin)],
-)
-def delete_library_item(
-    video_id: str,
-    db: Session = Depends(get_db),
-    user: User = Depends(get_local_development_user),
-):
-    db.query(LibraryItem).filter(
-        LibraryItem.user_id == user.id,
-        LibraryItem.video_id == video_id,
     ).delete(synchronize_session=False)
     db.commit()
     return Response(status_code=204)

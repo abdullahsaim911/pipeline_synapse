@@ -165,7 +165,7 @@ class LocalAccountTests(unittest.TestCase):
                 db.query(AccountSession).update({AccountSession.revoked_at: utcnow()})
                 db.commit()
             return validate_recording(data)
-        with patch("api.routers.personal_storage.validate_recording", side_effect=revoke):
+        with patch("api.voice_notes.validate_recording", side_effect=revoke):
             result = self.upload()
         self.assertEqual(result.status_code, 401, result.text)
         with self.Session() as db:

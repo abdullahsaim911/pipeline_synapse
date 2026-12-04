@@ -80,3 +80,10 @@ def processed_video_response(db: Session, video_id: str) -> ProcessVideoResponse
         interventions=[InterventionResponse.model_validate(item) for item in interventions],
         category_counts=calculate_category_counts(interventions),
     )
+
+
+def require_video(db: Session, video_id: str) -> Video:
+    video = db.get(Video, video_id)
+    if video is None:
+        raise HTTPException(status_code=404, detail="Processed video not found.")
+    return video

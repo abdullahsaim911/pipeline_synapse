@@ -22,6 +22,7 @@ from api.personal_storage import media_path, snapshot
 from api.personal_storage import reconcile_media
 from api.routers.personal_storage import router
 from api.routers.learning_history import router as history_router
+from api.routers.library import router as library_router
 
 
 def wav(seconds=1):
@@ -69,6 +70,7 @@ class PersonalStorageTests(unittest.TestCase):
         app = FastAPI()
         app.include_router(router)
         app.include_router(history_router)
+        app.include_router(library_router)
         def database():
             with self.Session() as db:
                 yield db
