@@ -15,9 +15,9 @@ import threading
 import time
 import uuid
 from collections import deque
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from datetime import datetime, timedelta
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
 from sqlalchemy import or_, update
 from sqlalchemy.exc import IntegrityError
@@ -49,150 +49,32 @@ from tts_engine.streaming import AudioStreams
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MAX_ATTEMPTS = 3
-DEFAULT_VLM_RETRY_SECONDS = 30.0
-DEFAULT_VLM_MAX_WAIT_SECONDS = 900.0
-# Evidence waiting for Mistral. A full queue pauses further VLM work.
-EXPLANATION_QUEUE_CAPACITY = 4
-PERMANENT_FAILURE_REASONS = {
-    "vlm_authentication_failed",
-    "vlm_remote_rejected",
-    "evidence_reported_unavailable",
-}
-
-STAGE_PENDING = "pending_extraction"
-STAGE_WAITING_FOR_VLM = "waiting_for_vlm"
-STAGE_EXTRACTING = "extracting_evidence"
-STAGE_EVIDENCE_READY = "evidence_ready"
-STAGE_EXPLAINING = "generating_explanation"
-STAGE_TEXT_READY = "text_ready"
-STAGE_TTS = "generating_tts"
-STAGE_READY = "ready"
-STAGE_FAILED = "failed"
-
-
-class PreparationNotRetryableError(RuntimeError):
-    """The requested key is not currently in a failed state."""
-
-
-class PreparationRetryExhaustedError(RuntimeError):
-    """The persistent retry limit has been reached."""
-
-    def __init__(self, attempt_count: int):
-        super().__init__("Explanation preparation retry limit reached")
-        self.attempt_count = attempt_count
-
-
-@dataclass(frozen=True)
-class PreparationJob:
-    video_id: str
-    intervention_id: str
-    output_mode: str
-    trace_id: str = field(default_factory=new_trace_id, compare=False)
-    enqueued_at: float = field(default=0.0, compare=False)
-
-    @property
-    def key(self) -> tuple[str, str, str]:
-        return (self.video_id, self.intervention_id, self.output_mode)
-
-
-class _PreparationQueue(queue.Queue):
-    """Stable priority at dispatch, including promotion of already queued work."""
-
-    def __init__(self, priorities, maxsize=0, wait_for_priority=False, priority_order=None, deferred=None, completed=None):
-        self.priorities = priorities
-        self.priority_order = priority_order if priority_order is not None else {}
-        self.deferred = deferred if deferred is not None else set()
-        self.completed = completed if completed is not None else set()
-        self.wait_for_priority = wait_for_priority
-        super().__init__(maxsize)
-
-    def get(self, block=True, timeout=None):
-        # Keep synthesis available for an explicit request whose evidence is
-        # still preparing, rather than starting another background generation.
-        if not self.wait_for_priority or not block:
-            return super().get(block, timeout)
-        deadline = time.monotonic() + timeout if timeout is not None else None
-        with self.not_empty:
-            while True:
-                foreground = any(item is not None and getattr(item, "job", item).key in self.priorities for item in self.queue)
-                stopping = any(item is None for item in self.queue)
-                runnable_priority = self.priorities - self.deferred - self.completed
-                if self._qsize() and (not runnable_priority or foreground or stopping):
-                    item = self._get()
-                    self.not_full.notify()
-                    return item
-                remaining = deadline - time.monotonic() if deadline is not None else 0.1
-                if deadline is not None and remaining <= 0:
-                    raise queue.Empty
-                self.not_empty.wait(min(remaining, 0.1))
-
-    def displace_background(self):
-        """Move one ready background checkpoint out to make room for a request."""
-        with self.mutex:
-            for item in reversed(self.queue):
-                if item is not None and item.job.key not in self.priorities:
-                    self.queue.remove(item)
-                    self.unfinished_tasks -= 1
-                    if not self.unfinished_tasks:
-                        self.all_tasks_done.notify_all()
-                    self.not_full.notify()
-                    return item
-        return None
-
-    def _get(self):
-        candidates = [item for item in self.queue if item is not None
-            and getattr(item, "job", item).key in self.priorities]
-        if candidates:
-            item = min(candidates, key=lambda entry: self.priority_order.get(
-                getattr(entry, "job", entry).key, datetime.max))
-            self.queue.remove(item)
-            return item
-        return super()._get()
-
-
-@dataclass(frozen=True)
-class _ExplanationWork:
-    job: PreparationJob
-    lease: "_Lease"
-    snapshot: Optional[dict]
-    text_artifact: Optional[dict] = None
-    attempt: Any = None
-    queued_at: float = field(default_factory=time.monotonic)
-
-
-@dataclass(frozen=True)
-class _Lease:
-    owner: str
-    preparation_job_id: str
-    attempt_count: int
-
-
-@dataclass
-class _TrackedLease:
-    job: PreparationJob
-    lease: _Lease
-    last_renewed: float
-    lost: bool = False
-
-
-@dataclass(frozen=True)
-class PreparationSnapshot:
-    intervention_id: str
-    timestamp: float
-    status: str
-    error_code: Optional[str]
-    attempt_count: int
-    requested: bool = True
-    retryable: bool = False
-
-
-@dataclass(frozen=True)
-class RetryResult:
-    status: str
-    error_code: Optional[str]
-    attempt_count: int
-    queued: bool = False
+# Re-exported: tests and routers import these names from this module.
+from api.preparation_queue import _PreparationQueue
+from api.preparation_types import (
+    DEFAULT_MAX_ATTEMPTS,
+    DEFAULT_VLM_RETRY_SECONDS,
+    DEFAULT_VLM_MAX_WAIT_SECONDS,
+    EXPLANATION_QUEUE_CAPACITY,
+    PERMANENT_FAILURE_REASONS,
+    STAGE_PENDING,
+    STAGE_WAITING_FOR_VLM,
+    STAGE_EXTRACTING,
+    STAGE_EVIDENCE_READY,
+    STAGE_EXPLAINING,
+    STAGE_TEXT_READY,
+    STAGE_TTS,
+    STAGE_READY,
+    STAGE_FAILED,
+    PreparationNotRetryableError,
+    PreparationRetryExhaustedError,
+    PreparationJob,
+    _ExplanationWork,
+    _Lease,
+    _TrackedLease,
+    PreparationSnapshot,
+    RetryResult,
+)
 
 
 class ExplanationPreparationManager:
