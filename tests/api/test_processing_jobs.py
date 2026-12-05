@@ -66,7 +66,7 @@ class ControlledOrchestrator:
     def _extract_video_id(self, _url):
         return VIDEO_ID
 
-    def process_detection_only(self, _url):
+    def process_detection_only(self, _url, should_continue=None):
         with self.lock:
             index = self.calls
             self.calls += 1

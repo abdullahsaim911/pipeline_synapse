@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import inspect
 import logging
 import os
 import threading
@@ -1092,14 +1091,9 @@ class ProcessingJobManager:
             processing_started = time.monotonic()
             trace_stage("video_processing", "start")
             orchestrator = self.orchestrator_factory()
-            process = orchestrator.process_detection_only
-            if "should_continue" in inspect.signature(process).parameters:
-                result = process(
-                    source_url,
-                    should_continue=should_continue,
-                )
-            else:
-                result = process(source_url)
+            result = orchestrator.process_detection_only(
+                source_url, should_continue=should_continue,
+            )
             if heartbeat_lost.is_set():
                 raise ProcessingCancelledError(job_id)
             self._require_generation(job_id, generation_id)

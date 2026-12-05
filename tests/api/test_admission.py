@@ -45,7 +45,7 @@ class DynamicOrchestrator:
     def _extract_video_id(url):
         return url.rsplit("=", 1)[-1]
 
-    def process_detection_only(self, _url):  # pragma: no cover - must stay unused
+    def process_detection_only(self, _url, should_continue=None):  # pragma: no cover - must stay unused
         raise AssertionError("provider pipeline must not run in admission tests")
 
 

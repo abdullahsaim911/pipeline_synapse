@@ -44,7 +44,7 @@ class FakeOrchestrator:
     def _extract_video_id(self, _url):
         return VIDEO_ID
 
-    def process_detection_only(self, _url):
+    def process_detection_only(self, _url, should_continue=None):
         self.process_calls += 1
         return self.result
 

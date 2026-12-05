@@ -8,7 +8,6 @@ while VLM, synthesis, or TTS work is running.
 from __future__ import annotations
 
 import json
-import inspect
 import os
 import subprocess
 import threading
@@ -274,10 +273,9 @@ def prepare_visual_evidence(
             raw_category_labels=list(target.raw_category_labels),
             canonical_category_ids=list(target.canonical_category_ids),
             before_inference=before_inference,
+            ownership_check=ownership_check,
+            checkpoint_commit=checkpoint_commit,
         )
-        if "ownership_check" in inspect.signature(extract).parameters:
-            kwargs["ownership_check"] = ownership_check
-            kwargs["checkpoint_commit"] = checkpoint_commit
         evidence = extract(**kwargs)
         if ownership_check is not None:
             ownership_check()
@@ -417,10 +415,9 @@ def generate_explanation_from_evidence(
             output_mode=output_mode,
             vlm_snapshot=vlm_snapshot,
             on_stage=on_stage,
+            ownership_check=ownership_check,
+            checkpoint_commit=checkpoint_commit,
         )
-        if "ownership_check" in inspect.signature(synthesize).parameters:
-            kwargs["ownership_check"] = ownership_check
-            kwargs["checkpoint_commit"] = checkpoint_commit
         if text_artifact is not None:
             result = orchestrator.generate_intervention_audio(
                 text_artifact, on_stage=on_stage, ownership_check=ownership_check,

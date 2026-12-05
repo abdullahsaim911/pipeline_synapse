@@ -321,7 +321,7 @@ class ProcessSchedulingTests(unittest.TestCase):
         }
         detector = SimpleNamespace(
             _extract_video_id=lambda _url: VIDEO_ID,
-            process_detection_only=lambda _url: result,
+            process_detection_only=lambda _url, should_continue=None: result,
         )
         release = threading.Event()
         started = threading.Event()
