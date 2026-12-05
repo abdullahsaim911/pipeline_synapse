@@ -97,7 +97,7 @@ htmlcov/
 
 # mypy
 .mypy_cache/
-git .dmypy.json
+.dmypy.json
 dmypy.json
 
 tests/
@@ -148,9 +148,13 @@ data/
 !docs/tts-streaming.md
 !docs/archive/
 !docs/archive/*.md
+!docs/pipeline-overview.md
 !docs/synapse-screen-reader-and-voice-guide-hi.md
 !docs/synapse-screen-reader-and-voice-guide-en.md
 
 !tests/test_speech_priority.py
 
 !tests/test_text_checkpoint_recovery.py
+
+# Local sample output kept on disk, not in git
+tts_engine/test_speecht5.wav

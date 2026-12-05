@@ -1,303 +1,110 @@
-# Synapse API - FastAPI Backend
+# Synapse API
 
-FastAPI backend for the Synapse accessibility pipeline. Provides endpoints for video processing, intervention detection, and explanation generation.
+FastAPI backend for Synapse. It serves the lecture pipeline (processing,
+explanations, audio), Ask a Question, Quiz, voice control, local accounts and
+each learner's personal data. It listens on `127.0.0.1:8000` only.
 
-## Project Structure
+## Running
+
+```powershell
+# One-time: create the three isolated runtimes (.runtime\api, voice, pipeline)
+.\scripts\synapse.ps1 setup -Device auto      # or -Device cpu / -Device cuda
+# Start, check, stop
+.\scripts\synapse.ps1 start                   # add -RequireSignIn for packaged use
+.\scripts\synapse.ps1 status
+.\scripts\synapse.ps1 stop
+```
+
+`synapse.ps1 start` runs `uvicorn api.main:app` from the repository root and
+points the voice and transcription workers at their own Python runtimes.
+Settings come from `.env` (see `.env.example`; never commit `.env`).
+
+- `GET /health`: the process is alive.
+- `GET /ready`: per-component warm-up status (`voice`, `transcription`, `tts`,
+  `modal`, `mistral`); `503` while local models are still loading.
+- Interactive docs: http://127.0.0.1:8000/docs
+
+## Layout
 
 ```
 api/
-├── main.py              # FastAPI application entry point
-├── database.py          # SQLite database configuration
-├── models.py            # SQLAlchemy database models
-├── schemas.py           # Pydantic request/response schemas
-├── requirements.txt     # Python dependencies
-├── routers/
-│   ├── __init__.py
-│   └── video.py         # Video-related endpoints
-└── synapse.db           # SQLite database (auto-created)
+├── main.py                 App: lifespan (background services), CORS, router mounting
+├── dependencies.py         Shared dependencies: data dir, orchestrator, managers
+├── errors.py               Service/LLM errors -> HTTP; ServiceErrorRoute
+├── security.py             Browser-origin check, CORS, local-only transport
+├── auth.py                 Local accounts (/auth) and session resolution
+├── database.py, models.py  SQLAlchemy engine/session and ORM models
+├── migrations.py           Alembic upgrade/backup helpers (migrations/ at repo root)
+├── schemas.py, history_schemas.py   Pydantic request/response models
+├── routers/                HTTP endpoints only (see below)
+│
+├── processing_jobs.py      Durable video-processing jobs (one active video at a time)
+├── explanation_preparation.py  3-stage explanation queue: VLM -> text -> speech
+├── preparation_types.py, preparation_queue.py   Its constants, records and queue
+├── explanation_service.py  Generate/cache one explanation via the orchestrator
+├── explanation_events.py   "Explanation committed" hook (personal storage listens)
+├── on_demand.py            Learner-requested explanations at any timestamp
+├── personal_storage.py     Saved explanation snapshots and managed media files
+├── voice_notes.py          Voice-note upload: validate, store, link explanations
+├── ask_context.py          Database access for Ask's current-moment context
+├── model_warmup.py         Modal VLM / Mistral readiness probes
+└── video_metadata.py, video_responses.py, youtube_search.py, urls.py, logging_setup.py
 ```
 
-## Database Schema
+Shared helpers with no web dependencies live in `common/` at the repository
+root (time, env parsing, output modes, `ServiceError`, the memory guard and the
+model-worker process client).
 
-### Tables
+## Endpoints
 
-| Table | Description |
-|-------|-------------|
-| `videos` | Video metadata (title, duration, YouTube URL) |
-| `interventions` | Detected intervention points (linked to keyframes) |
-| `explanations` | Generated text/audio explanations |
-| `transcripts` | Transcript segments for each video |
+| Router (`api/routers/`) | Endpoints |
+|---|---|
+| `processing_jobs.py` | `POST /video/processing-jobs`, `GET /video/processing-jobs/{job_id}`, `POST .../{job_id}/retry`, `.../cancel`, `.../resume`, `POST /video/process` |
+| `videos.py` | `GET /video/search`, `GET /video/meta/{video_id}`, `GET /video/{video_id}/interventions`, `POST /video/intervention/bookmark/{id}` |
+| `explanations.py` | `POST /video/intervention/explain`, `POST /video/intervention/explain/stream` (NDJSON audio), `GET /video/{video_id}/explanations/status`, `POST /video/{video_id}/interventions/{id}/explanations/{retry,request}`, `POST /video/{video_id}/explanations/{cancel,open}`, `GET /video/intervention/{id}/explanation`, `GET /video/intervention/{id}/audio` |
+| `ask.py` | `POST /video/ask` |
+| `quiz.py` | `POST /video/quiz` (on in development, off when `SYNAPSE_ENV=production`; `QUIZ_ENABLED` overrides; see `quiz/config.py`) |
+| `learning_history.py` | `/me/lectures/...`, `/me/playback/{video_id}`, `/me/explanations/...` |
+| `library.py` | `/me/library[/{video_id}]`, `/me/saved-library[/{video_id}]` |
+| `personal_storage.py` | `/me/saved-explanations/...`, `/me/saved-lectures/{video_id}`, `/me/voice-notes/...` |
+| `explanation_requests.py` | `/me/lecture-sessions/...`, `/me/explanation-requests/...` |
 
-## API Endpoints
+Also mounted: `/auth/{signup,login,session,logout}` from `api/auth.py` and
+`/voice/{transcribe,interpret,speak,warmup}` from `voice/routes.py`.
+`routers/video.py` combines the four `/video` feature routers; their include
+order decides which route matches first and is covered by a test.
 
-### 1. Get Video Metadata
-```http
-GET /video/meta/{video_id}
+## Rules for changes
+
+- **Layering:** code outside `api/` must not import `api` (enforced by
+  `tests/contracts/test_import_boundaries.py`). Pass what the pipeline needs in
+  from the API layer instead.
+- **Services stay framework-free:** raise `common.errors.ServiceError(status,
+  detail)` instead of FastAPI's `HTTPException`; routers built with
+  `route_class=ServiceErrorRoute` turn it into the HTTP response.
+- **API contract:** `tests/contracts/` snapshots every route (path, method,
+  status code, response model, security dependencies), the OpenAPI schemas and
+  route precedence. An intended contract change is re-recorded deliberately with
+  `SYNAPSE_UPDATE_SNAPSHOTS=1 python -m pytest tests/contracts`.
+- **Schema changes** need an Alembic migration in `migrations/versions/`; the API
+  refuses to start on an out-of-date database.
+
+## Tests
+
+```powershell
+C:\Users\PMLS\miniconda3\python.exe -m pytest              # whole backend suite
+C:\Users\PMLS\miniconda3\python.exe -m pytest tests/contracts
 ```
 
-Returns video metadata and checks if video exists.
+The root `conftest.py` stops tests from reading `.env`, turns local model
+warm-ups off, and marks failures that predate the refactor as expected
+(each with its reason). See `pytest.ini` for the test paths and known
+differences between the test interpreter and the pinned runtime.
 
-**Response:**
-```json
-{
-  "video_id": "NFZtjSeT3XE",
-  "title": "How To Draw Lewis Structures",
-  "duration_seconds": 710,
-  "duration_formatted": "11:50",
-  "thumbnail_url": "...",
-  "exists": true,
-  "processed": true
-}
-```
+## Data on disk
 
-### 2. Process Video (Detection-Only)
-```http
-POST /video/process
-Content-Type: application/json
-```
-
-Process video and detect intervention points. Runs M0 (Frame Extraction) + M0b (Transcription) + M1 (Synchronization).
-
-**Request:**
-```json
-{
-  "youtube_url": "https://www.youtube.com/watch?v=NFZtjSeT3XE"
-}
-```
-
-**Response:**
-```json
-{
-  "video_id": "NFZtjSeT3XE",
-  "title": "How To Draw Lewis Structures",
-  "duration_seconds": 710,
-  "duration_formatted": "11:50",
-  "total_keyframes": 17,
-  "total_interventions": 5,
-  "interventions": [
-    {
-      "id": "550e8400-e29b-41d4-a716-446655440000",
-      "video_id": "NFZtjSeT3XE",
-      "timestamp": 15.5,
-      "timestamp_formatted": "00:15",
-      "frame_path": "data/NFZtjSeT3XE/keyframes/frame_0001.jpg",
-      "content_type": "chemistry",
-      "complexity_score": 0.45,
-      "trigger_reason": "Deictic + High Complexity",
-      "confidence": "high",
-      "is_bookmarked": false
-    }
-  ]
-}
-```
-
-### 3. Generate Explanation
-```http
-POST /video/intervention/explain
-Content-Type: application/json
-```
-
-Generate explanation (text + audio) for a specific intervention point. Runs VLM + Synthesizer + TTS.
-
-**Request:**
-```json
-{
-  "intervention_id": "550e8400-e29b-41d4-a716-446655440000",
-  "output_mode": "explanatory"
-}
-```
-
-**Response:**
-```json
-{
-  "intervention_id": "550e8400-e29b-41d4-a716-446655440000",
-  "text_explanation": "Look at this molecule, which shows...",
-  "audio_file_path": "data/NFZtjSeT3XE/interventions/550e8400/explanation.mp3",
-  "output_mode": "explanatory",
-  "vlm_snapshot": {
-    "content_type": "chemistry",
-    "visual_analysis": { ... }
-  }
-}
-```
-
-### 4. Toggle Bookmark
-```http
-POST /video/intervention/bookmark/{intervention_id}
-Content-Type: application/json
-```
-
-Toggle bookmark status for an intervention point.
-
-**Request:**
-```json
-{
-  "bookmarked": true
-}
-```
-
-**Response:**
-```json
-{
-  "intervention_id": "550e8400-e29b-41d4-a716-446655440000",
-  "is_bookmarked": true
-}
-```
-
-## Installation
-
-### 1. Install Dependencies
-
-```bash
-pip install -r api/requirements.txt
-```
-
-### 2. Start the API Server
-
-```bash
-# Option 1: Run from project root
-python -m api.main
-
-# Option 2: Run with uvicorn directly
-uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-The API will be available at `http://127.0.0.1:8000`
-
-### 3. Access Interactive Documentation
-
-*   **Swagger UI**: http://127.0.0.1:8000/docs
-*   **ReDoc**: http://127.0.0.1:8000/redoc
-
-## Prerequisites
-
-Before running the API, ensure:
-
-1.  **Ollama is running**:
-    ```bash
-    ollama serve
-    ```
-    Verify with: `ollama list` (should show `mistral`)
-
-2.  **Qwen2-VL models are downloaded**:
-    Models should be in `models/Qwen2-VL-7B-Instruct/` or `models/Qwen2-VL-2B/`
-
-3.  **FFmpeg is available**: (Included in `frame-extraction/ffmpeg/bin/`)
-
-## Usage Example
-
-### Process a Video
-
-```python
-import requests
-
-# Process video
-response = requests.post(
-    "http://127.0.0.1:8000/video/process",
-    json={"youtube_url": "https://www.youtube.com/watch?v=NFZtjSeT3XE"}
-)
-
-result = response.json()
-print(f"Video ID: {result['video_id']}")
-print(f"Total Interventions: {result['total_interventions']}")
-
-# Get first intervention ID
-first_intervention = result['interventions'][0]
-intervention_id = first_intervention['id']
-```
-
-### Generate Explanation
-
-```python
-# Generate explanation for an intervention
-response = requests.post(
-    "http://127.0.0.1:8000/video/intervention/explain",
-    json={
-        "intervention_id": intervention_id,
-        "output_mode": "explanatory"
-    }
-)
-
-explanation = response.json()
-print(f"Text: {explanation['text_explanation']}")
-print(f"Audio: {explanation['audio_file_path']}")
-```
-
-## File Storage
-
-All files are stored in the `data/` directory:
-
-```
-data/
-└── {video_id}/
-    ├── keyframes/          # Extracted keyframe images (.jpg)
-    ├── audio_segments/     # Generated audio files (.mp3)
-    ├── transcript.json     # Original transcript (backup)
-    ├── keyframes.json      # Keyframe metadata (backup)
-    └── video_meta.json     # Video metadata (backup)
-```
-
-The database stores only:
-*   File paths (strings)
-*   Text content (transcripts, explanations)
-*   Metadata (timestamps, scores, etc.)
-
-## Configuration
-
-### Database Location
-
-Default: `./synapse.db` (in project root)
-
-To change location, modify `api/database.py`:
-```python
-SQLALCHEMY_DATABASE_URL = "sqlite:///path/to/your/database.db"
-```
-
-### Base Directory for Data
-
-Default: `data/` (relative to project root)
-
-To change, modify the orchestrator initialization in `api/routers/video.py`:
-```python
-orchestrator = PipelineOrchestrator(base_dir="your_custom_dir")
-```
-
-## Troubleshooting
-
-### "Invalid YouTube URL format"
-
-Ensure the URL is a valid YouTube URL:
-*   `https://www.youtube.com/watch?v=VIDEO_ID`
-*   `https://youtu.be/VIDEO_ID`
-
-### "Failed to load VLM model"
-
-1.  Check that model files exist in `models/` directory
-2.  Ensure sufficient GPU memory (5GB+ for 7B model)
-3.  Check GPU is available: `python -c "import torch; print(torch.cuda.is_available())"`
-
-### "Ollama connection failed"
-
-1.  Ensure Ollama is running: `ollama serve`
-2.  Verify Mistral model is installed: `ollama pull mistral`
-3.  Check connection: `curl http://localhost:11434/api/tags`
-
-## Development
-
-### Running with Auto-Reload
-
-```bash
-uvicorn api.main:app --reload
-```
-
-### Database Queries
-
-Use SQLite CLI:
-```bash
-sqlite3 synapse.db
-
-# Example queries
-SELECT * FROM videos;
-SELECT * FROM interventions WHERE video_id = 'NFZtjSeT3XE';
-SELECT * FROM explanations WHERE intervention_id = '...';
-```
+`data/<video_id>/` holds `transcript.json`, `keyframes/`, and
+`interventions/<id>/` (`<mode>.mp3`, `<mode>.txt`, `vlm_snapshot.json`). Personal
+media lives under `data/saved-assets/` and `data/users/<id>/voice_notes/`. The
+database (`synapse.db`, SQLite by default; `DATABASE_URL` to override) stores
+paths and metadata, not media.
