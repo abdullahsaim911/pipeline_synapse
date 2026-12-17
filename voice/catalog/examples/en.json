@@ -147,7 +147,12 @@
       "play the video please",
       "hit play on the video",
       "play it",
-      "resume the video"
+      "resume the video",
+      "unpause the video",
+      "unpause the lecture",
+      "carry on with the lecture",
+      "resume",
+      "resume please"
     ],
     "pause_lecture": [
       "pause the lecture",

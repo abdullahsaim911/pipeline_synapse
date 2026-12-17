@@ -318,6 +318,15 @@ def test_what_is_playing_decides_between_lecture_and_explanation():
     assert ask("pause", "pause_explanation", playing="explanation").action == "pause_explanation"
 
 
+@pytest.mark.parametrize("playing", ["lecture", "none", "unknown"])
+def test_the_verb_decides_play_or_pause_whatever_is_playing(playing):
+    # Removing the opposite verb by state turned play and pause into a toggle.
+    play = ask_close("play the video", {"play_lecture": 0.80, "pause_lecture": 0.82}, screen="explanation", playing=playing)
+    pause = ask_close("pause the video", {"play_lecture": 0.82, "pause_lecture": 0.80}, screen="explanation", playing=playing)
+    assert (play.decision, play.action) == ("execute", "play_lecture")
+    assert (pause.decision, pause.action) == ("execute", "pause_lecture")
+
+
 def test_yes_only_counts_while_a_confirmation_is_pending():
     assert ask("yes", "confirm_yes").decision == "unsupported"
     assert ask("yes", "confirm_yes", pending_confirmation="remove_item").action == "confirm_yes"

@@ -43,6 +43,11 @@ _PAIRS = {("next_moment", "previous_moment"), ("quiz_next", "quiz_previous"), ("
           ("next_results_page", "previous_results_page")}
 _BACK_WORDS = {"previous", "back", "before", "earlier", "prior", "preceding", "last", "backward", "backwards", "behind"}
 _FORWARD_WORDS = {"next", "following", "forward", "after", "ahead", "later", "onward", "upcoming"}
+# "play the video" and "pause the video" sit close together in the embedding, so the verb settles which.
+_PLAY_PAUSE = (("play_lecture", "pause_lecture"), ("play_explanation", "pause_explanation"))
+_PLAY_PAUSE_ACTIONS = {a for pair in _PLAY_PAUSE for a in pair}
+_PLAY_WORDS = {"play", "resume", "continue", "unpause", "restart", "start", "carry"}
+_PAUSE_WORDS = {"pause", "stop", "hold", "freeze", "halt", "wait"}
 # "I want to practise this lecture": the embedding hears "this lecture" louder than "practise" and lands on the
 # timeline ("give me an overview of this lecture"). A practice word settles it for start_practice the same way a
 # direction word settles next/previous, unless the sentence names the timeline or is a question.
@@ -323,16 +328,11 @@ class Interpreter:
             ok.discard("answer_explanation")
         if not ctx.pending_confirmation:
             ok -= {"confirm_yes", "confirm_no"}
-        # What is playing decides between the lecture and the explanation ("pause" means whichever is sounding).
-        if ctx.playing in ("lecture", "explanation", "none"):
-            if ctx.playing != "lecture":
-                ok -= {"pause_lecture"}
-            else:
-                ok -= {"play_lecture", "pause_explanation", "play_explanation"}
-            if ctx.playing != "explanation":
-                ok -= {"pause_explanation"}
-            else:
-                ok -= {"play_explanation", "pause_lecture"}
+        # What is playing decides WHICH THING a pause is about ("pause" means whichever is sounding). It never
+        # removes the opposite verb: that turned play and pause into a toggle, so "play the video" paused a
+        # playing lecture and "pause the video" started a paused one. The verb itself decides (see interpret).
+        if ctx.playing in ("lecture", "none"):
+            ok -= {"pause_explanation"}
         return ok
 
     def interpret(self, req: InterpretRequest) -> InterpretResponse:
@@ -386,6 +386,18 @@ class Interpreter:
             commands = [s for a, s in scores.items() if a in allowed and a not in ("app_question", "ask_question")]
             scores["app_question"] = max(scores["app_question"] + 0.15, max(commands, default=0.0) + 0.02)
         words = set(_tokens(text))
+        # While the explanation is speaking, any pause ("pause the video", "hold on", "stop", "mute") is about it:
+        # the lecture is already paused under it, and Synapse's own speech is stopped as soon as the learner talks.
+        if ctx.playing == "explanation" and "pause_explanation" in allowed:
+            rivals = [scores.get(a, 0.0) for a in ("pause_lecture", "stop_speaking") if a in allowed]
+            scores["pause_explanation"] = max([scores.get("pause_explanation", 0.0), *rivals])
+            allowed = allowed - {"pause_lecture"}
+            if scores.get("stop_speaking", 0.0) >= scores["pause_explanation"] - 0.05:
+                scores["pause_explanation"] += 0.06
+        elif ctx.playing == "lecture" and "pause_lecture" in allowed and "stop_speaking" in allowed:
+            # "mute", "stop", "be quiet" while the lecture plays: the lecture is the only thing making sound.
+            if scores.get("stop_speaking", 0.0) >= scores.get("pause_lecture", 0.0) - 0.05:
+                scores["pause_lecture"] = max(scores.get("pause_lecture", 0.0), scores["stop_speaking"]) + 0.06
         best_now = max((a for a in scores if a in allowed), key=lambda a: scores[a], default=None)
         for forward, backward in _PAIRS:
             if best_now not in (forward, backward):
@@ -394,6 +406,13 @@ class Interpreter:
             if wants_back != wants_forward:
                 win, lose = (backward, forward) if wants_back else (forward, backward)
                 scores[win] = max(scores.get(win, 0.0), scores.get(lose, 0.0) + 0.02)
+        wants_play, wants_pause = bool(words & _PLAY_WORDS), bool(words & _PAUSE_WORDS)
+        if best_now in _PLAY_PAUSE_ACTIONS and wants_play != wants_pause:
+            targets = [play if wants_play else pause for play, pause in _PLAY_PAUSE if (play if wants_play else pause) in allowed]
+            winner = max(targets, key=lambda a: scores.get(a, 0.0), default=None)
+            if winner is not None and scores.get(winner, 0.0) >= self.confirm_min:
+                rival = max((sc for a, sc in scores.items() if a in allowed and a != winner), default=0.0)
+                scores[winner] = max(scores[winner], rival + 0.06)
         if ("start_practice" in allowed and words & _PRACTICE_WORDS and "timeline" not in words
                 and best_now not in _PRACTICE_RIVALS_KEPT and not _APP_QUESTION_FORM.search(text.lower())):
             scores["start_practice"] = max(scores.get("start_practice", 0.0), scores[best_now] + 0.06)
