@@ -27,8 +27,9 @@ SILENCE_RMS = 0.0008
 NO_SPEECH_PROB_MAX = 0.6
 IDLE_UNLOAD_SECONDS = 300
 DEFAULT_MODEL = "base"
-# Helps Whisper with lecture vocabulary it otherwise mishears ("eigenvectors" -> "e-gen vectors").
-VOCABULARY_PROMPT = "Lecture commands. Terms: eigenvector, eigenvalue, derivative, integral, Fourier transform, bookmarks, night theme, night mode, dark mode, sepia theme, paper theme, study mode, accessibility mode."
+# Helps Whisper with lecture vocabulary it otherwise mishears ("eigenvectors" -> "e-gen vectors", "go forward" ->
+# "go for what").
+VOCABULARY_PROMPT = "Lecture commands: go forward ten seconds, go back thirty seconds, volume up, louder, quieter, pause, resume, next moment. Terms: eigenvector, eigenvalue, derivative, integral, Fourier transform, bookmarks, night theme, night mode, dark mode, sepia theme, paper theme, study mode, accessibility mode."
 _LANG_RE = re.compile(r"^[a-z]{2,3}$")
 
 
