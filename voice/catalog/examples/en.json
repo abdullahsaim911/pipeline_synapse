@@ -173,7 +173,24 @@
       "rewind the video a minute",
       "jump ahead by two minutes",
       "move the lecture back fifteen seconds",
-      "fast forward forty five seconds"
+      "fast forward forty five seconds",
+      "go forward ten seconds",
+      "forward ten seconds",
+      "skip ahead ten seconds",
+      "go ahead thirty seconds",
+      "move forward by twenty seconds",
+      "go ten seconds forward",
+      "skip ten seconds",
+      "go back thirty seconds",
+      "back ten seconds",
+      "rewind thirty seconds",
+      "go backward twenty seconds",
+      "move back by ten seconds",
+      "replay the last ten seconds",
+      "jump ahead ten seconds",
+      "jump forward thirty seconds",
+      "jump back ten seconds",
+      "go for ten seconds"
     ],
     "play_explanation": [
       "read the explanation to me",
@@ -841,7 +858,11 @@
       "move the video to two minutes",
       "take me to 3:45 in the lecture",
       "go to the one minute mark",
-      "seek to ninety seconds"
+      "seek to ninety seconds",
+      "jump to two minutes thirty seconds",
+      "go to minute five",
+      "skip to the ten minute mark",
+      "take me to one minute forty seconds"
     ],
     "change_lecture_volume": [
       "turn the lecture volume up",
@@ -849,7 +870,21 @@
       "lower the lecture volume",
       "the video is too quiet, turn it up",
       "make the lecture quieter",
-      "turn the video down"
+      "turn the video down",
+      "increase the volume",
+      "increase the volume of the lecture",
+      "decrease the volume",
+      "decrease the volume of the lecture",
+      "volume up",
+      "volume down",
+      "louder",
+      "quieter",
+      "turn up the volume",
+      "turn down the volume",
+      "raise the lecture volume",
+      "reduce the video volume",
+      "make the lecture sound louder",
+      "I can't hear the video"
     ]
   }
 }
