@@ -88,6 +88,16 @@ _ENUM_WORDS = {
                                      "Computer Science": ["computer", "computing"], "Chemistry": ["chemistry"],
                                      "Biology": ["biology"]},
 }
+# The shape of a question about the lecture's content. "How do I ..." / "is there a way" questions about the app
+# (_APP_QUESTION_FORM) are left out where this is used, when they really resemble one.
+_CONTENT_QUESTION_FORM = re.compile(
+    r"^(?:so |and |but |okay |ok |um |hey )?(?:what|what's|whats|why|how|when|where|who|whom|whose|which|"
+    r"explain|describe|define|is|are|does|do|did|was|were|can|could|would|should|will|"
+    r"tell me (?:about|why|how|what|more)|i don'?t understand|i didn'?t understand)\b|\?\s*$", re.I)
+# A command still wins over the question shape when it matches this closely ("where am I", "what did you say").
+COMMAND_OVER_QUESTION_MIN = 0.80
+# "How do I bookmark this?" is about the app; "how does a transformer work?" only shares its first words.
+APP_QUESTION_OVER_CONTENT_MIN = 0.60
 _QUERY_LEAD = re.compile(
     r"^(please\s+|can you\s+|could you\s+)?(search for|search|find me|find|look up|look for|i'?m looking for|"
     r"i want to learn about|do you have)\s+(a |an |the |some |any )?(lectures?\s+|videos?\s+)?(about |on |for |of )?",
@@ -437,6 +447,19 @@ class Interpreter:
                 score += 0.09 if all(n in found for n in needed) else -0.04
             nudged.append((action, score))
         ranked = sorted(nudged + ranked[6:], key=lambda x: -x[1])
+        # A question about the lecture ("why does the voltage increase?") shares words with commands ("increase"
+        # -> louder) and was guessed as one, or refused. When the sentence has the shape of a content question and
+        # no command matches it closely, it is a question for the lecture.
+        # ("How does a transformer work?" has the app-question shape too, so that shape alone does not exclude it:
+        # only a sentence that really resembles a question about the app does.)
+        about_app = (_APP_QUESTION_FORM.search(text.lower()) is not None
+                     and self.scores(text).get("app_question", 0.0) >= APP_QUESTION_OVER_CONTENT_MIN)
+        if "ask_question" in allowed and ctx.video_id and _CONTENT_QUESTION_FORM.search(text.strip()) and not about_app:
+            best_command = max((sc for a, sc in ranked if a not in ("ask_question", "app_question")), default=0.0)
+            if best_command < COMMAND_OVER_QUESTION_MIN:
+                return self._reply("ask_question", "asking", action="ask_question",
+                                   args=self.catalog.validate_args("ask_question", {"question": text.strip()}),
+                                   language=language, confidence=max(0.0, min(1.0, scores.get("ask_question", 0.0))))
         if not ranked:
             return self._reply("unsupported", "not_understood", language=language)
         candidates = [ActionCandidate(action=a, score=max(0.0, min(1.0, s))) for a, s in ranked[:3]]

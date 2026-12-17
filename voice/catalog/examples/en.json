@@ -634,7 +634,9 @@
       "what is the preparation progress",
       "are all the explanations finished",
       "how long until the explanations are done",
-      "give me a progress update"
+      "give me a progress update",
+      "is the explanation ready",
+      "are the explanations ready yet"
     ],
     "filter_moments": [
       "show only the graphs",

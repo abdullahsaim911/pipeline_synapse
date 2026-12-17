@@ -327,6 +327,19 @@ def test_the_verb_decides_play_or_pause_whatever_is_playing(playing):
     assert (pause.decision, pause.action) == ("execute", "pause_lecture")
 
 
+def test_a_content_question_goes_to_the_lecture_not_to_a_command_sharing_its_words():
+    # "why does the voltage increase" scored 0.47 for "make the lecture louder" with the real embedding.
+    res = ask_close("why does the voltage increase", {"change_lecture_volume": 0.47, "ask_question": 0.2},
+                    screen="explanation", video_id="aircAruvnKk")
+    assert (res.decision, res.action, res.args) == ("ask_question", "ask_question", {"question": "why does the voltage increase"})
+
+
+def test_a_close_command_still_wins_over_the_question_shape():
+    res = ask_close("can you pause the video", {"pause_lecture": 0.95, "ask_question": 0.3},
+                    screen="explanation", video_id="aircAruvnKk", playing="lecture")
+    assert (res.decision, res.action) == ("execute", "pause_lecture")
+
+
 def test_yes_only_counts_while_a_confirmation_is_pending():
     assert ask("yes", "confirm_yes").decision == "unsupported"
     assert ask("yes", "confirm_yes", pending_confirmation="remove_item").action == "confirm_yes"
